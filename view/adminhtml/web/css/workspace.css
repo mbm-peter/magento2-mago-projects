@@ -550,3 +550,57 @@ body.mago-workspace-page .page-header {
     color: var(--mago-ink, #1a1a1a);
     background: var(--mago-tint, rgba(0, 0, 0, 0.07));
 }
+
+/* Rail polish: the + and the pencil appear on hover over the count, so names keep the whole row
+   and every count sits in one column */
+.mago-ws-group-head {
+    position: relative;
+}
+
+.mago-ws-group-head .mago-ws-group-add,
+.mago-ws-group-head .mago-ws-group-edit {
+    position: absolute;
+    top: 50%;
+    margin-top: -13px;
+    background: var(--mago-panel, #faf8f6);
+    opacity: 0;
+}
+
+.mago-ws-group-head .mago-ws-group-edit {
+    right: 4px;
+}
+
+.mago-ws-group-head .mago-ws-group-add {
+    right: 32px;
+}
+
+.mago-ws-group-head:hover .mago-ws-group-add,
+.mago-ws-group-head:hover .mago-ws-group-edit,
+.mago-ws-group-head:focus-within .mago-ws-group-add,
+.mago-ws-group-head:focus-within .mago-ws-group-edit {
+    opacity: 1;
+}
+
+.mago-ws-group-head:hover .mago-ws-group-count,
+.mago-ws-group-head:focus-within .mago-ws-group-count {
+    visibility: hidden;
+}
+
+.mago-ws-group-head .mago-ws-group-add:hover,
+.mago-ws-group-head .mago-ws-group-edit:hover {
+    background: var(--mago-tint, #efe9e4);
+}
+
+.mago-ws-group-title {
+    padding-right: 10px;
+}
+
+/* Touch screens have no hover: keep the buttons visible there */
+@media (hover: none) {
+    .mago-ws-group-head .mago-ws-group-add,
+    .mago-ws-group-head .mago-ws-group-edit {
+        position: static;
+        margin-top: 0;
+        opacity: 1;
+    }
+}
