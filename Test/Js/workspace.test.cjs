@@ -17,7 +17,7 @@ async function boot({selected = {project: 0, chat: 0, view: ''}, projects, chats
     const listeners = {};
     const fakeChat = {
         loadConversation: (id, title) => chatCalls.push(['load', id, title]),
-        newChat: () => chatCalls.push(['new']), showGreetingIfEmpty: () => { greets.push(1); },
+        newChat: () => chatCalls.push(['new']), showGreetingIfEmpty: () => { greets.push(1); }, ask: (text) => chatCalls.push(['ask', text]),
         on: (e, fn) => { (listeners[e] = listeners[e] || []).push(fn); }
     };
     w.MAGO_PROJECTS = {
@@ -191,6 +191,23 @@ async function boot({selected = {project: 0, chat: 0, view: ''}, projects, chats
     o.w.document.querySelector('.mago-ws-group-title').click();
     [...ov().querySelectorAll('.mago-ws-btn')].find((b) => b.textContent === 'Edit project').click();
     check('Edit from the overview opens the project dialog', o.w.document.querySelector('.mago-ws-dialog [name="name"]').value === 'Spring <i>x</i>');
+
+    // start a chat from the overview
+    o.w.document.querySelector('.mago-ws-group-title').click();
+    const box = ov().querySelector('.mago-ov-input');
+    box.value = '   ';
+    ov().querySelector('.mago-ov-composer').requestSubmit();
+    check('an empty message is not sent', !o.chatCalls.some((c) => c[0] === 'ask'));
+    box.value = 'List the open orders';
+    box.dispatchEvent(new o.w.KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true}));
+    const last2 = o.chatCalls.slice(-2);
+    check('Enter starts a new chat in the project and sends the text', last2[0][0] === 'new' && JSON.stringify(last2[1]) === '["ask","List the open orders"]' && ov().hidden === true && o.w.location.search === '?project=3', JSON.stringify(last2) + o.w.location.search);
+    o.w.document.querySelector('.mago-ws-group-title').click();
+    const box2 = ov().querySelector('.mago-ov-input');
+    box2.value = 'second line';
+    const shiftEnter = new o.w.KeyboardEvent('keydown', {key: 'Enter', shiftKey: true, bubbles: true, cancelable: true});
+    box2.dispatchEvent(shiftEnter);
+    check('Shift+Enter does not send', shiftEnter.defaultPrevented === false && JSON.stringify(o.chatCalls.slice(-1)).includes('new') === false || o.chatCalls.filter((c) => c[0] === 'ask').length === 1);
     const o2 = await boot({selected: {project: 3, chat: 0, view: 'overview'}, projects: [{id: 3, name: 'Spring', instructions: ''}], chatsByProject: {none: [], 3: []}});
     check('a link with view=overview lands on the overview', o2.w.document.getElementById('mago-ws-overview').hidden === false && o2.w.document.querySelector('.mago-ov-none') !== null);
     const o3 = await boot({selected: {project: 99, chat: 0, view: 'overview'}, projects: [{id: 3, name: 'Spring', instructions: ''}], chatsByProject: {none: [], 3: []}});

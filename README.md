@@ -73,7 +73,7 @@ From the page: create and edit a project (name and the instructions Mago follows
 projects and chats, move a chat between projects, and delete an archived project with its chats. Archived items sit
 in a collapsed "Archived" section at the bottom of the rail.
 Clicking a project opens its overview in the main area (name, instructions, chats, "New chat in this project", "Edit
-project"); the address carries `?project=<id>&view=overview`.
+project", and a box to start a chat in the project with a first message, which needs core's `ask(text)`); the address carries `?project=<id>&view=overview`.
 Not built yet: renaming a chat, search.
 
 Needs a core with the bootstrap `entry` argument (the core change "Let a page that mounts the chat name its own entry module").

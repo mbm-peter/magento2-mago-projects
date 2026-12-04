@@ -70,7 +70,7 @@ class Workspace extends Template
             'Chat options', 'Edit project', 'New project', 'Name', 'Instructions for Mago in this project',
             'Save', 'Cancel', 'Archive project', 'Archive chat', 'Restore', 'Delete permanently', 'Archived',
             'Delete this project and all its chats? This cannot be undone.', 'Move', 'Project',
-            'Instructions', 'Chats', 'No instructions yet. Add some to tell Mago how to work in this project.',
+            'Instructions', 'Chats', 'Start a chat in this project…', 'Send', 'No instructions yet. Add some to tell Mago how to work in this project.',
         ];
 
         return array_combine($strings, array_map(static fn (string $s): string => (string)__($s), $strings));

@@ -10,6 +10,7 @@
  *   hide()
  *
  *   hooks.onOpenChat(chat)  hooks.onNewChat(project)  hooks.onEdit(project)
+ *   hooks.onAsk(project, text)  the first message typed into the box
  */
 define([], function () {
     'use strict';
@@ -53,6 +54,29 @@ define([], function () {
                 }));
                 head.appendChild(actions);
                 root.appendChild(head);
+
+                // A first message: starts a chat in this project and sends it
+                var composer = el('form', 'mago-ov-composer');
+                var box = el('textarea', 'mago-ov-input');
+                box.rows = 2;
+                box.placeholder = t('Start a chat in this project…');
+                box.setAttribute('aria-label', t('Start a chat in this project…'));
+                var send = el('button', 'mago-ws-btn is-primary', t('Send'));
+                send.type = 'submit';
+                composer.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    var text = box.value.trim();
+                    if (text) hooks.onAsk(project, text);
+                });
+                box.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+                        e.preventDefault();
+                        composer.requestSubmit();
+                    }
+                });
+                composer.appendChild(box);
+                composer.appendChild(send);
+                root.appendChild(composer);
 
                 root.appendChild(el('h3', 'mago-ov-heading', t('Instructions')));
                 if (project.instructions) {

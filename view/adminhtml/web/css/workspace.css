@@ -604,3 +604,28 @@ body.mago-workspace-page .page-header {
         opacity: 1;
     }
 }
+
+.mago-ov-composer {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.mago-ov-input {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--mago-control-border, #928983);
+    border-radius: 10px;
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.4;
+    resize: none;
+    box-sizing: border-box;
+}
+
+.mago-ov-input:focus {
+    outline: 2px solid var(--mago-accent, #f26322);
+    outline-offset: 0;
+}

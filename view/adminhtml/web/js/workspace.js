@@ -85,6 +85,11 @@ define([
             },
             onEdit: function (project) {
                 editProject(project, false);
+            },
+            onAsk: function (project, text) {
+                // The chat joins the project when its first answer is done (see stream-end below)
+                newChat(project.id);
+                chat.ask(text);
             }
         }
     });
