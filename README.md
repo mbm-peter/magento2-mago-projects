@@ -37,11 +37,17 @@ The ACL resource is `MadeByMouses_MagoProjects::projects`.
 
 ## Status
 
-Built so far: setting, ACL, tables, the archive policy and the prompt contributor. Not built yet: the project
-repository and its admin endpoints, the workspace page and the menu entry.
+Built so far: setting, ACL, tables, the archive policy, the prompt contributor, and the project and chat-assignment repositories.
+admin endpoints, the workspace page and the menu entry.
 
 ## Tests
 
 From a Magento install that has the package path-linked:
 
     docker compose run --rm cli bash -c '/var/www/var/rt.sh extensions/magento2-mago-projects/Test/Unit'
+
+## Checking against the database
+
+`Test/Integration/db-flow.php` runs the repositories, the policy and the instruction reader against the real
+schema inside one transaction that is always rolled back, and prints PASS or FAIL per rule (ownership, archive
+rules, the foreign keys, delete, and that a move or archive leaves the retention clock alone).
