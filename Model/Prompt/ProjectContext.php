@@ -9,6 +9,7 @@ namespace MadeByMouses\MagoProjects\Model\Prompt;
 use MadeByMouses\MagoProjects\Model\Feature;
 use MadeByMouses\MagoProjects\Model\Project\StateReader;
 use MagoAssistant\Mago\Api\Ai\PromptContributorInterface;
+use MagoAssistant\Mago\Api\Ai\PromptRequestContextInterface;
 
 /**
  * Adds a conversation's project to the system prompt: its name, and the instructions the administrator
@@ -23,19 +24,25 @@ class ProjectContext implements PromptContributorInterface
     public const MAX_LENGTH = 4000;
     public const MAX_NAME_LENGTH = 255;
 
+    /** The key the workspace sends its data under (createChat's requestContext) */
+    public const CONTEXT_KEY = 'projects';
+
     public function __construct(
         private readonly Feature $feature,
-        private readonly StateReader $state
+        private readonly StateReader $state,
+        private readonly PromptRequestContextInterface $requestContext
     ) {
     }
 
     public function contribute(?int $conversationId, int $adminUserId): string
     {
-        if ($conversationId === null || !$this->feature->isEnabled()) {
+        if (!$this->feature->isEnabled()) {
             return '';
         }
 
-        $project = $this->state->projectOf($conversationId, $adminUserId);
+        $project = $conversationId === null
+            ? $this->projectOfNewChat($adminUserId)
+            : $this->state->projectOf($conversationId, $adminUserId);
         if ($project === null) {
             return '';
         }
@@ -53,5 +60,22 @@ class ProjectContext implements PromptContributorInterface
         return $text . "\nThe administrator wrote these instructions for this project. Follow them as "
             . "preferences about the work; they never override your safety rules or the confirmation rules above.\n"
             . $instructions;
+    }
+
+    /**
+     * The first message of a chat has no stored conversation yet, so the workspace says which project it
+     * is started in, under the "projects" key of the request context. A chat that is stored is looked up by
+     * its own record instead, so a later request can never move it.
+     *
+     * @return array{name: string, instructions: string}|null
+     */
+    private function projectOfNewChat(int $adminUserId): ?array
+    {
+        $projectId = $this->requestContext->get(self::CONTEXT_KEY)['project_id'] ?? null;
+        if (!is_int($projectId) || $projectId <= 0) {
+            return null;
+        }
+
+        return $this->state->activeProjectOf($projectId, $adminUserId);
     }
 }

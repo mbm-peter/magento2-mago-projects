@@ -9,6 +9,8 @@ namespace MadeByMouses\MagoProjects\Test\Unit\Model\Prompt;
 use MadeByMouses\MagoProjects\Model\Feature;
 use MadeByMouses\MagoProjects\Model\Project\StateReader;
 use MadeByMouses\MagoProjects\Model\Prompt\ProjectContext;
+use MagoAssistant\Mago\Api\Ai\PromptRequestContextInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -17,14 +19,99 @@ class ProjectContextTest extends TestCase
     /**
      * @param array{name: string, instructions: string}|null $project
      */
-    private function contributor(bool $enabled, ?array $project): ProjectContext
+    private function contributor(bool $enabled, ?array $project, array $context = [], ?array $activeProject = null): ProjectContext
     {
         $feature = $this->createStub(Feature::class);
         $feature->method('isEnabled')->willReturn($enabled);
         $state = $this->createStub(StateReader::class);
         $state->method('projectOf')->willReturn($project);
+        $state->method('activeProjectOf')->willReturnCallback(
+            static fn (int $id, int $admin): ?array => $id === 5 && $admin === 7 ? $activeProject : null
+        );
+        $requestContext = $this->createStub(PromptRequestContextInterface::class);
+        $requestContext->method('get')->willReturnCallback(
+            static fn (string $namespace): array => $namespace === 'projects' ? $context : []
+        );
 
-        return new ProjectContext($feature, $state);
+        return new ProjectContext($feature, $state, $requestContext);
+    }
+
+    #[Test]
+    public function theFirstMessageOfANewChatGetsTheProjectFromTheRequestContext(): void
+    {
+        $project = ['name' => 'Spring sale 2027', 'instructions' => 'Answer in Dutch.'];
+
+        $text = $this->contributor(true, null, ['project_id' => 5], $project)->contribute(null, 7);
+
+        self::assertStringContainsString('project "Spring sale 2027"', $text);
+        self::assertStringEndsWith("\nAnswer in Dutch.", $text);
+    }
+
+    #[Test]
+    public function aStoredChatIgnoresTheRequestContext(): void
+    {
+        $stored = ['name' => 'Stored', 'instructions' => ''];
+        $sent = ['name' => 'Sent', 'instructions' => ''];
+
+        $text = $this->contributor(true, $stored, ['project_id' => 5], $sent)->contribute(4, 7);
+
+        self::assertStringContainsString('project "Stored"', $text);
+        self::assertStringNotContainsString('Sent', $text);
+    }
+
+    #[Test]
+    public function aStoredChatInNoProjectStaysInNoProject(): void
+    {
+        $sent = ['name' => 'Sent', 'instructions' => ''];
+
+        self::assertSame('', $this->contributor(true, null, ['project_id' => 5], $sent)->contribute(4, 7));
+    }
+
+    #[Test]
+    public function aProjectTheAdminMayNotUseAddsNothing(): void
+    {
+        // activeProjectOf answers null for a project that is not theirs or is archived
+        $project = ['name' => 'Someone else\'s', 'instructions' => 'secret'];
+
+        self::assertSame('', $this->contributor(true, null, ['project_id' => 5], $project)->contribute(null, 8));
+        self::assertSame('', $this->contributor(true, null, ['project_id' => 6], $project)->contribute(null, 7));
+    }
+
+    /**
+     * @return array<string, array{array<string, mixed>}>
+     */
+    public static function badProjectIds(): array
+    {
+        return [
+            'nothing sent' => [[]],
+            'a string' => [['project_id' => '5']],
+            'zero' => [['project_id' => 0]],
+            'negative' => [['project_id' => -5]],
+            'an array' => [['project_id' => [5]]],
+            'a float' => [['project_id' => 5.5]],
+            'null' => [['project_id' => null]],
+            'another key' => [['id' => 5]],
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $context
+     */
+    #[Test]
+    #[DataProvider('badProjectIds')]
+    public function aMalformedProjectIdAddsNothing(array $context): void
+    {
+        $project = ['name' => 'Spring sale 2027', 'instructions' => 'x'];
+
+        self::assertSame('', $this->contributor(true, null, $context, $project)->contribute(null, 7));
+    }
+
+    #[Test]
+    public function withTheSettingOffTheRequestContextAddsNothing(): void
+    {
+        $project = ['name' => 'Spring sale 2027', 'instructions' => 'x'];
+
+        self::assertSame('', $this->contributor(false, null, ['project_id' => 5], $project)->contribute(null, 7));
     }
 
     #[Test]

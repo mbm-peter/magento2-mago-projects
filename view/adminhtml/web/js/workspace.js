@@ -58,7 +58,16 @@ define([
         });
     }
 
-    var chat = createChat({root: root, config: window.MAGO_CONFIG, ui: window.MagoUI});
+    var chat = createChat({
+        root: root,
+        config: window.MAGO_CONFIG,
+        ui: window.MagoUI,
+        // The first message of a chat goes out before the chat exists, so the server learns its project
+        // from here (it only uses it for a chat that is not stored yet, and checks that it is yours)
+        requestContext: function () {
+            return state.selectedProjectId ? {projects: {project_id: state.selectedProjectId}} : {};
+        }
+    });
     if (!chat) {
         return;
     }

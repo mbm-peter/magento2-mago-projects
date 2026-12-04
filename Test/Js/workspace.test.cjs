@@ -14,6 +14,7 @@ async function boot({selected = {project: 0, chat: 0, view: ''}, projects, chats
     const calls = [];
     const chatCalls = [];
     const greets = [];
+    const createOptions = [];
     const listeners = {};
     const fakeChat = {
         loadConversation: (id, title) => chatCalls.push(['load', id, title]),
@@ -42,7 +43,7 @@ async function boot({selected = {project: 0, chat: 0, view: ''}, projects, chats
     global.window = w; global.document = w.document; global.fetch = w.fetch; global.FormData = w.FormData;
     const registry = {};
     const load = (name) => {
-        if (name === 'MagoAssistant_Mago/js/chat/create-chat') return () => fakeChat;
+        if (name === 'MagoAssistant_Mago/js/chat/create-chat') return (opts) => { createOptions.push(opts); return fakeChat; };
         if (registry[name]) return registry[name];
         const file = JS + name.replace('MadeByMouses_MagoProjects/js/', '') + '.js';
         let r; new Function('define', fs.readFileSync(file, 'utf8')).call(null, (d, f) => { r = f(...d.map(load)); });
@@ -50,7 +51,7 @@ async function boot({selected = {project: 0, chat: 0, view: ''}, projects, chats
     };
     load('MadeByMouses_MagoProjects/js/workspace');
     await tick(40);
-    return {w, calls, chatCalls, greets, listeners, text: () => w.document.getElementById('mago-ws-rail-list').textContent};
+    return {w, calls, chatCalls, greets, createOptions, listeners, text: () => w.document.getElementById('mago-ws-rail-list').textContent};
 }
 
 (async () => {
@@ -208,6 +209,15 @@ async function boot({selected = {project: 0, chat: 0, view: ''}, projects, chats
     const shiftEnter = new o.w.KeyboardEvent('keydown', {key: 'Enter', shiftKey: true, bubbles: true, cancelable: true});
     box2.dispatchEvent(shiftEnter);
     check('Shift+Enter does not send', shiftEnter.defaultPrevented === false && JSON.stringify(o.chatCalls.slice(-1)).includes('new') === false || o.chatCalls.filter((c) => c[0] === 'ask').length === 1);
+
+    // request context: the first message learns its project from the workspace
+    const rc = await boot({projects, chatsByProject: chats});
+    const ctx = () => rc.createOptions[0].requestContext();
+    check('no project selected: the request context is empty', JSON.stringify(ctx()) === '{}', JSON.stringify(ctx()));
+    rc.w.document.querySelector('.mago-ws-group-add').click();
+    check('a chat started in a project sends its id under "projects"', JSON.stringify(ctx()) === '{"projects":{"project_id":3}}', JSON.stringify(ctx()));
+    rc.w.document.getElementById('mago-ws-new-chat').click();
+    check('a chat started in no project sends nothing', JSON.stringify(ctx()) === '{}', JSON.stringify(ctx()));
     const o2 = await boot({selected: {project: 3, chat: 0, view: 'overview'}, projects: [{id: 3, name: 'Spring', instructions: ''}], chatsByProject: {none: [], 3: []}});
     check('a link with view=overview lands on the overview', o2.w.document.getElementById('mago-ws-overview').hidden === false && o2.w.document.querySelector('.mago-ov-none') !== null);
     const o3 = await boot({selected: {project: 99, chat: 0, view: 'overview'}, projects: [{id: 3, name: 'Spring', instructions: ''}], chatsByProject: {none: [], 3: []}});

@@ -49,6 +49,29 @@ class StateReader
     }
 
     /**
+     * A project by id, for a chat that is not stored yet. Only one the administrator owns that is not in
+     * the archive counts: the id came from the browser, so it proves nothing by itself.
+     *
+     * @return array{name: string, instructions: string}|null
+     */
+    public function activeProjectOf(int $projectId, int $adminUserId): ?array
+    {
+        $connection = $this->resource->getConnection();
+        $select = $connection->select()
+            ->from($this->resource->getTableName('mago_project'), ['name', 'instructions'])
+            ->where('entity_id = ?', $projectId)
+            ->where('owner_admin_user_id = ?', $adminUserId)
+            ->where('archived_at IS NULL');
+
+        $row = $connection->fetchRow($select);
+        if (!is_array($row)) {
+            return null;
+        }
+
+        return ['name' => (string)$row['name'], 'instructions' => (string)($row['instructions'] ?? '')];
+    }
+
+    /**
      * The project a conversation belongs to: its name and instructions (the instructions may be an
      * empty string), or null when the chat is in no project. Only a project the administrator owns
      * counts, so a stored project id alone never reaches the prompt.

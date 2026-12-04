@@ -76,7 +76,12 @@ Clicking a project opens its overview in the main area (name, instructions, chat
 project", and a box to start a chat in the project with a first message, which needs core's `ask(text)`); the address carries `?project=<id>&view=overview`.
 Not built yet: renaming a chat, search.
 
-Needs a core with the bootstrap `entry` argument (the core change "Let a page that mounts the chat name its own entry module").
+The first message of a chat: a chat only joins its project when its first answer ends, so the project is not stored yet
+when that message is sent. The workspace sends the project id with every message as `requestContext` (key
+`projects`), core hands it to contributors as `PromptRequestContextInterface`, and `ProjectContext` uses it only when
+there is no stored conversation, and only for a project that belongs to the administrator and is not archived.
+
+Needs a core with the bootstrap `entry` argument (the core change "Let a page that mounts the chat name its own entry module"), `ask(text)`, `requestContext` and `PromptRequestContextInterface`.
 
 ## Tests
 
