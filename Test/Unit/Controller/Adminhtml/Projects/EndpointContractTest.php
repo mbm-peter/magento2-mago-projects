@@ -22,7 +22,7 @@ final class EndpointContractTest extends TestCase
     private const MODULE_DIR = __DIR__ . '/../../../../..';
 
     /** What changes or deletes data only answers POST, so Magento checks the form key on it. */
-    private const POST = ['Save', 'Archive', 'Delete', 'AssignChat', 'ArchiveChat'];
+    private const POST = ['Save', 'Archive', 'Delete', 'AssignChat', 'ArchiveChat', 'RenameChat'];
 
     private const GET = ['Index', 'Conversations'];
 

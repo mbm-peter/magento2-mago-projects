@@ -113,6 +113,7 @@ define([
 
     var rail = createRail({
         list: document.getElementById('mago-ws-rail-list'),
+        search: document.getElementById('mago-ws-search'),
         t: t,
         hooks: {
             onOpenChat: openChat,
@@ -182,11 +183,24 @@ define([
                 return post('archiveChat', {conversation_id: row.id, archived: 0}).then(load);
             }});
         } else {
-            actions.push({label: t('Move'), kind: 'primary', run: function (values) {
-                return post('assignChat', {conversation_id: row.id, project_id: values.project || 0}).then(function () {
-                    state.selectedProjectId = values.project ? parseInt(values.project, 10) : null;
-                    return load();
-                });
+            actions.push({label: t('Save'), kind: 'primary', run: function (values) {
+                var title = (values.title || '').trim();
+                var renamed = title !== '' && title !== (row.title || '');
+                var moved = String(values.project || '') !== String(inProject === null ? '' : inProject);
+                var steps = Promise.resolve();
+                if (renamed) {
+                    steps = steps.then(function () {
+                        return post('renameChat', {conversation_id: row.id, title: title});
+                    });
+                }
+                if (moved) {
+                    steps = steps.then(function () {
+                        return post('assignChat', {conversation_id: row.id, project_id: values.project || 0});
+                    }).then(function () {
+                        state.selectedProjectId = values.project ? parseInt(values.project, 10) : null;
+                    });
+                }
+                return steps.then(load);
             }});
             actions.push({label: t('Archive chat'), kind: 'plain', run: function () {
                 return post('archiveChat', {conversation_id: row.id}).then(function () {
@@ -200,8 +214,11 @@ define([
         }
         dialog.open({
             title: row.title || t('Untitled chat'),
-            fields: archived ? [] : [{name: 'project', label: t('Project'), type: 'select',
-                options: projectOptions(), value: inProject === null ? '' : inProject}],
+            fields: archived ? [] : [
+                {name: 'title', label: t('Title'), type: 'text', value: row.title || '', required: true},
+                {name: 'project', label: t('Project'), type: 'select',
+                    options: projectOptions(), value: inProject === null ? '' : inProject}
+            ],
             actions: actions,
             cancelLabel: t('Cancel')
         });

@@ -16,6 +16,9 @@ class Validator
 {
     public const MAX_NAME_LENGTH = 255;
 
+    /** The length of core's mago_conversation.title column */
+    public const MAX_CHAT_TITLE_LENGTH = 255;
+
     /**
      * @throws LocalizedException
      */
@@ -32,6 +35,26 @@ class Validator
         }
 
         return $name;
+    }
+
+    /**
+     * A chat title is one line, so line breaks and runs of spaces collapse into single spaces.
+     *
+     * @throws LocalizedException
+     */
+    public function chatTitle(string $title): string
+    {
+        $title = trim((string)preg_replace('/\s+/u', ' ', $title));
+        if ($title === '') {
+            throw new LocalizedException(__('A chat needs a title.'));
+        }
+        if (mb_strlen($title) > self::MAX_CHAT_TITLE_LENGTH) {
+            throw new LocalizedException(
+                __('A chat title can be at most %1 characters.', self::MAX_CHAT_TITLE_LENGTH)
+            );
+        }
+
+        return $title;
     }
 
     /**

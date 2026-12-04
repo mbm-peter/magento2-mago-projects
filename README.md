@@ -50,6 +50,7 @@ is off (a plugin on `AbstractProjectsAction`). The administrator always comes fr
 | `delete` | POST | `project_id` (archived projects only) | `success`, `deleted_chats` |
 | `assignChat` | POST | `conversation_id`, `project_id` (none or 0: out of every project) | `success` |
 | `archiveChat` | POST | `conversation_id`, `archived=0` to restore | `success` |
+| `renameChat` | POST | `conversation_id`, `title` (one line, at most 255 characters) | `success`, `title` |
 
 ## The workspace
 
@@ -74,7 +75,9 @@ projects and chats, move a chat between projects, and delete an archived project
 in a collapsed "Archived" section at the bottom of the rail.
 Clicking a project opens its overview in the main area (name, instructions, chats, "New chat in this project", "Edit
 project", and a box to start a chat in the project with a first message, which needs core's `ask(text)`); the address carries `?project=<id>&view=overview`.
-Not built yet: renaming a chat, search.
+Each chat has a menu (the three dots) with its title, its project, and Archive. The rail has a search box that filters chats by
+title and projects by name; it does not search inside the messages.
+Not built yet: searching the text of the messages.
 
 The first message of a chat: a chat only joins its project when its first answer ends, so the project is not stored yet
 when that message is sent. The workspace sends the project id with every message as `requestContext` (key

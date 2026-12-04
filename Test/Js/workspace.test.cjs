@@ -8,7 +8,7 @@ const check = (n, ok, x) => results.push((ok ? 'PASS ' : 'FAIL ') + n + (ok || !
 const tick = (ms = 15) => new Promise((r) => setTimeout(r, ms));
 
 async function boot({selected = {project: 0, chat: 0, view: ''}, projects, chatsByProject, archivedProjects, archivedChats}) {
-    const dom = new JSDOM('<!doctype html><body><div id="mago-workspace"><button id="mago-ws-new-chat"></button><button id="mago-ws-new-project"></button><nav id="mago-ws-rail-list"></nav><section id="mago-ws-overview" hidden></section><div id="mago-chat"></div></div></body>',
+    const dom = new JSDOM('<!doctype html><body><div id="mago-workspace"><button id="mago-ws-new-chat"></button><button id="mago-ws-new-project"></button><input id="mago-ws-search"><nav id="mago-ws-rail-list"></nav><section id="mago-ws-overview" hidden></section><div id="mago-chat"></div></div></body>',
         {url: 'http://magento2.test/admin/mago_projects/workspace/index/key/k/', pretendToBeVisual: true});
     const w = dom.window;
     const calls = [];
@@ -22,7 +22,7 @@ async function boot({selected = {project: 0, chat: 0, view: ''}, projects, chats
         on: (e, fn) => { (listeners[e] = listeners[e] || []).push(fn); }
     };
     w.MAGO_PROJECTS = {
-        urls: {index: '/p/index/key/k/', conversations: '/p/conv/key/k/', assignChat: '/p/assign/key/k/', save: '/p/save/key/k/', archive: '/p/archive/key/k/', archiveChat: '/p/archiveChat/key/k/'},
+        urls: {index: '/p/index/key/k/', conversations: '/p/conv/key/k/', assignChat: '/p/assign/key/k/', save: '/p/save/key/k/', archive: '/p/archive/key/k/', archiveChat: '/p/archiveChat/key/k/', renameChat: '/p/renameChat/key/k/'},
         formKey: 'FK', selected, i18n: {}
     };
     w.MAGO_CONFIG = {};
@@ -144,18 +144,35 @@ async function boot({selected = {project: 0, chat: 0, view: ''}, projects, chats
     a.calls.length = 0;
     a.w.document.querySelector('[data-chat="11"]').parentElement.querySelector('.mago-ws-row-menu').click();
     fill('project', '3');
-    btn('Move').click();
+    btn('Save').click();
     await tick(40);
     const moved = posts().find((c) => c.url === '/p/assign/key/k/');
-    check('Move posts the chat and the project', moved && moved.body.conversation_id === '11' && moved.body.project_id === '3', JSON.stringify(moved));
+    check('Save posts the chat and the project', moved && moved.body.conversation_id === '11' && moved.body.project_id === '3', JSON.stringify(moved));
+
+    a.calls.length = 0;
+    a.w.document.querySelector('[data-chat="12"]').parentElement.querySelector('.mago-ws-row-menu').click();
+    fill('project', '');
+    btn('Save').click();
+    await tick(40);
+    const out = posts().find((c) => c.url === '/p/assign/key/k/');
+    check('Save to "No project" posts project 0', out && out.body.conversation_id === '12' && out.body.project_id === '0', JSON.stringify(out));
+
 
     a.calls.length = 0;
     a.w.document.querySelector('[data-chat="11"]').parentElement.querySelector('.mago-ws-row-menu').click();
-    fill('project', '');
-    btn('Move').click();
+    check('the chat dialog has the current title', a.w.document.querySelector('.mago-ws-dialog [name="title"]').value !== '');
+    fill('title', '  Spring VAT question ');
+    btn('Save').click();
     await tick(40);
-    const out = posts().find((c) => c.url === '/p/assign/key/k/');
-    check('Move to "No project" posts project 0', out && out.body.project_id === '0', JSON.stringify(out));
+    const renamed = posts().find((c) => c.url === '/p/renameChat/key/k/');
+    check('Save posts a changed title', renamed && renamed.body.conversation_id === '11' && renamed.body.title === 'Spring VAT question', JSON.stringify(renamed));
+    check('a title change alone does not move the chat', !posts().some((c) => c.url === '/p/assign/key/k/'));
+
+    a.calls.length = 0;
+    a.w.document.querySelector('[data-chat="11"]').parentElement.querySelector('.mago-ws-row-menu').click();
+    btn('Save').click();
+    await tick(40);
+    check('Save with nothing changed posts nothing', posts().length === 0, JSON.stringify(posts()));
 
     a.calls.length = 0;
     a.w.document.querySelector('[data-chat="40"]').parentElement.querySelector('.mago-ws-row-menu').click();
@@ -218,6 +235,40 @@ async function boot({selected = {project: 0, chat: 0, view: ''}, projects, chats
     check('a chat started in a project sends its id under "projects"', JSON.stringify(ctx()) === '{"projects":{"project_id":3}}', JSON.stringify(ctx()));
     rc.w.document.getElementById('mago-ws-new-chat').click();
     check('a chat started in no project sends nothing', JSON.stringify(ctx()) === '{}', JSON.stringify(ctx()));
+
+    // search
+    const sr = await boot({
+        projects: [{id: 3, name: 'Spring sale'}, {id: 4, name: 'Catalog cleanup'}],
+        chatsByProject: {none: [{id: 11, title: 'Low stock report'}, {id: 13, title: 'VAT question'}],
+            3: [{id: 12, title: 'Price rule for 10%'}], 4: [{id: 14, title: 'Missing images'}]},
+        archivedChats: [{id: 40, title: 'Old VAT chat'}]
+    });
+    const doc = sr.w.document;
+    const search = doc.getElementById('mago-ws-search');
+    const type = (value) => { search.value = value; search.dispatchEvent(new sr.w.Event('input', {bubbles: true})); };
+    const visibleChats = () => [...doc.querySelectorAll('.mago-ws-chat[data-chat]')].map((b) => b.dataset.chat).sort().join(',');
+    check('without a search every chat shows (the archived one too, folded)', visibleChats() === '11,12,13,14,40', visibleChats());
+    type('vat');
+    check('a search matches titles, case-insensitively, and hides the rest', visibleChats() === '13,40', visibleChats());
+    check('a group with no match is not drawn', !sr.text().includes('Catalog cleanup') && !sr.text().includes('Spring sale'));
+    check('the count in a group shows only its matches', doc.querySelector('.mago-ws-group-count').textContent === '1', doc.querySelector('.mago-ws-group-count').textContent);
+    type('spring');
+    check('a matching project name shows all its chats', visibleChats() === '12' && sr.text().includes('Spring sale'));
+    type('zzz');
+    check('no match says so', sr.text().includes('Nothing matches your search') && visibleChats() === '');
+    type('  ');
+    check('a blank search shows everything again', visibleChats() === '11,12,13,14,40');
+    // folded group opens while searching
+    doc.querySelectorAll('.mago-ws-group-title')[0].click();
+    sr.w.document.querySelectorAll('.mago-ws-group-title').forEach((b) => { if (b.getAttribute('aria-expanded') === 'true') b.click(); });
+    type('missing');
+    check('a folded group is unfolded while searching', doc.querySelector('.mago-ws-chats').hidden === false && visibleChats() === '14', visibleChats());
+    search.dispatchEvent(new sr.w.KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true}));
+    check('Escape clears the search', search.value === '' && visibleChats() !== '14');
+    type('%<b>');
+    check('search text is never run as markup or a pattern', sr.text().includes('Nothing matches') && doc.querySelectorAll('#mago-ws-rail-list b').length === 0);
+    type('10%');
+    check('a percent sign matches literally', visibleChats() === '12', visibleChats());
     const o2 = await boot({selected: {project: 3, chat: 0, view: 'overview'}, projects: [{id: 3, name: 'Spring', instructions: ''}], chatsByProject: {none: [], 3: []}});
     check('a link with view=overview lands on the overview', o2.w.document.getElementById('mago-ws-overview').hidden === false && o2.w.document.querySelector('.mago-ov-none') !== null);
     const o3 = await boot({selected: {project: 99, chat: 0, view: 'overview'}, projects: [{id: 3, name: 'Spring', instructions: ''}], chatsByProject: {none: [], 3: []}});

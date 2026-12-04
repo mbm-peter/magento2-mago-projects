@@ -20,6 +20,10 @@
  *   hooks.onNewChat(projectId | null)      a new chat in that project (null: in none)
  *   hooks.onEditProject(project, archived) the edit button of a project (archived: it is in the archive)
  *   hooks.onChatMenu(chat, archived)       the "..." button of a chat
+ *
+ * options.search is an optional <input>: what is typed in it narrows the rail to the chats whose title
+ * contains the text, and to the projects whose name does (all their chats then show). Groups are shown
+ * unfolded while a search is on. Escape clears it.
  */
 define([], function () {
     'use strict';
@@ -28,7 +32,41 @@ define([], function () {
         var list = options.list;
         var t = options.t;
         var hooks = options.hooks;
+        var searchInput = options.search || null;
+        var lastModel = null;
         var collapsed = {archive: true};
+
+        function query() {
+            return searchInput ? searchInput.value.trim().toLowerCase() : '';
+        }
+
+        // A group stays unfolded while a search is on, so a match is never hidden in a folded group
+        function isFolded(key) {
+            return !query() && !!collapsed[key];
+        }
+
+        function matches(text, q) {
+            return String(text || '').toLowerCase().indexOf(q) !== -1;
+        }
+
+        // The model narrowed to the search. A project whose name matches keeps all its chats.
+        function narrow(model, q) {
+            var groups = [];
+            model.groups.forEach(function (g) {
+                var projectMatches = !!g.project && matches(g.project.name, q);
+                var chats = projectMatches ? g.chats : g.chats.filter(function (c) { return matches(c.title, q); });
+                if (projectMatches || chats.length > 0) groups.push({project: g.project, chats: chats});
+            });
+            var archived = model.archived || {projects: [], chats: []};
+            var narrowed = Object.assign({}, model, {
+                groups: groups,
+                archived: {
+                    projects: archived.projects.filter(function (p) { return matches(p.name, q); }),
+                    chats: archived.chats.filter(function (c) { return matches(c.title, q); })
+                }
+            });
+            return narrowed;
+        }
 
         function el(tag, className, text) {
             var node = document.createElement(tag);
@@ -76,7 +114,7 @@ define([], function () {
         function heading(key, name, count) {
             var title = el('button', 'mago-ws-group-title');
             title.type = 'button';
-            title.setAttribute('aria-expanded', collapsed[key] ? 'false' : 'true');
+            title.setAttribute('aria-expanded', isFolded(key) ? 'false' : 'true');
             title.appendChild(el('span', 'mago-ws-group-name', name));
             title.appendChild(el('span', 'mago-ws-group-count', String(count)));
             return title;
@@ -107,12 +145,12 @@ define([], function () {
             var wrap = el('section', 'mago-ws-group');
             var head = el('div', 'mago-ws-group-head');
             var items = el('ul', 'mago-ws-chats');
-            items.hidden = !!collapsed[key];
+            items.hidden = isFolded(key);
             titleButton.addEventListener('click', function () {
                 // A project that is not open yet opens (unfolded); clicking the open one folds it
                 collapsed[key] = onTitle && !selected ? false : !collapsed[key];
-                items.hidden = collapsed[key];
-                titleButton.setAttribute('aria-expanded', collapsed[key] ? 'false' : 'true');
+                items.hidden = isFolded(key);
+                titleButton.setAttribute('aria-expanded', isFolded(key) ? 'false' : 'true');
                 if (onTitle) onTitle();
             });
             head.appendChild(titleButton);
@@ -175,23 +213,54 @@ define([], function () {
             return section('archive', heading('archive', t('Archived'), total), [], rows, '');
         }
 
+        function drawGroups(model) {
+            // Projects first, the chats that are in no project last, the archive at the bottom
+            var withProject = model.groups.filter(function (g) { return g.project; });
+            var without = model.groups.filter(function (g) { return !g.project; });
+            withProject.concat(without).forEach(function (group) {
+                list.appendChild(renderGroup(group, model));
+            });
+            var archive = renderArchive(model);
+            if (archive) {
+                archive.classList.add('is-archive');
+                list.appendChild(archive);
+            }
+        }
+
+        function draw(model) {
+            list.textContent = '';
+            if (model.error) {
+                list.appendChild(el('div', 'mago-ws-error', model.error));
+            }
+            var q = query();
+            if (q) {
+                model = narrow(model, q);
+                var found = model.groups.length + model.archived.projects.length + model.archived.chats.length;
+                if (found === 0) {
+                    list.appendChild(el('div', 'mago-ws-empty', t('Nothing matches your search')));
+                    return;
+                }
+            }
+            drawGroups(model);
+        }
+
+        if (searchInput) {
+            searchInput.addEventListener('input', function () {
+                if (lastModel) draw(lastModel);
+            });
+            searchInput.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && searchInput.value !== '') {
+                    e.preventDefault();
+                    searchInput.value = '';
+                    if (lastModel) draw(lastModel);
+                }
+            });
+        }
+
         return {
             render: function (model) {
-                list.textContent = '';
-                if (model.error) {
-                    list.appendChild(el('div', 'mago-ws-error', model.error));
-                }
-                // Projects first, the chats that are in no project last, the archive at the bottom
-                var withProject = model.groups.filter(function (g) { return g.project; });
-                var without = model.groups.filter(function (g) { return !g.project; });
-                withProject.concat(without).forEach(function (group) {
-                    list.appendChild(renderGroup(group, model));
-                });
-                var archive = renderArchive(model);
-                if (archive) {
-                    archive.classList.add('is-archive');
-                    list.appendChild(archive);
-                }
+                lastModel = model;
+                draw(model);
             }
         };
     };

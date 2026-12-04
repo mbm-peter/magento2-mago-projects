@@ -14,6 +14,9 @@ use MadeByMouses\MagoProjects\Controller\Adminhtml\Projects\AssignChat;
 use MadeByMouses\MagoProjects\Controller\Adminhtml\Projects\Conversations;
 use MadeByMouses\MagoProjects\Controller\Adminhtml\Projects\Delete;
 use MadeByMouses\MagoProjects\Controller\Adminhtml\Projects\Index;
+use MadeByMouses\MagoProjects\Controller\Adminhtml\Projects\RenameChat;
+use MadeByMouses\MagoProjects\Model\Project\Validator;
+use MagoAssistant\Mago\Api\ConversationRepositoryInterface;
 use MadeByMouses\MagoProjects\Controller\Adminhtml\Projects\Save;
 use MadeByMouses\MagoProjects\Model\Project\Presenter;
 use Magento\Framework\Exception\LocalizedException;
@@ -227,5 +230,50 @@ final class EndpointsTest extends ProjectsActionTestCase
         (new ArchiveChat(...$this->arguments(['conversation_id' => '5', 'archived' => '0']), ...[$assignment]))->execute();
 
         self::assertSame([['success' => true], ['success' => true]], $this->responses);
+    }
+
+    #[Test]
+    public function renamingAChatChecksOwnershipThenStoresTheCleanTitle(): void
+    {
+        $conversations = $this->createMock(ConversationRepositoryInterface::class);
+        $conversations->expects(self::once())->method('getByIdForUser')->with(5, self::ADMIN_USER_ID)->willReturn([]);
+        $conversations->expects(self::once())->method('updateTitle')->with(5, 'Spring VAT question');
+
+        (new RenameChat(
+            ...$this->arguments(['conversation_id' => '5', 'title' => "  Spring\n  VAT question "]),
+            ...[$conversations, new Validator()]
+        ))->execute();
+
+        self::assertSame([['success' => true, 'title' => 'Spring VAT question']], $this->responses);
+    }
+
+    #[Test]
+    public function renamingAChatThatIsNotTheirsChangesNothing(): void
+    {
+        $conversations = $this->createMock(ConversationRepositoryInterface::class);
+        $conversations->method('getByIdForUser')->willThrowException(new \InvalidArgumentException('not yours'));
+        $conversations->expects(self::never())->method('updateTitle');
+
+        (new RenameChat(
+            ...$this->arguments(['conversation_id' => '5', 'title' => 'Mine now']),
+            ...[$conversations, new Validator()]
+        ))->execute();
+
+        self::assertSame([['error' => 'This chat does not exist.']], $this->responses);
+    }
+
+    #[Test]
+    public function renamingToAnEmptyTitleIsRefusedBeforeAnythingIsLoaded(): void
+    {
+        $conversations = $this->createMock(ConversationRepositoryInterface::class);
+        $conversations->expects(self::never())->method('getByIdForUser');
+        $conversations->expects(self::never())->method('updateTitle');
+
+        (new RenameChat(
+            ...$this->arguments(['conversation_id' => '5', 'title' => " \n "]),
+            ...[$conversations, new Validator()]
+        ))->execute();
+
+        self::assertSame([['error' => 'A chat needs a title.']], $this->responses);
     }
 }

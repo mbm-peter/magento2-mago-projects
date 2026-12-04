@@ -629,3 +629,20 @@ body.mago-workspace-page .page-header {
     outline: 2px solid var(--mago-accent, #f26322);
     outline-offset: 0;
 }
+
+.mago-ws-search {
+    display: block;
+    width: calc(100% - 24px);
+    margin: 0 12px 8px;
+    padding: 7px 10px;
+    border: 1px solid var(--mago-control-border, #928983);
+    border-radius: 8px;
+    box-sizing: border-box;
+    font: inherit;
+    font-size: 13px;
+}
+
+.mago-ws-search:focus {
+    outline: 2px solid var(--mago-accent, #f26322);
+    outline-offset: 0;
+}

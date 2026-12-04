@@ -15,6 +15,33 @@ use PHPUnit\Framework\TestCase;
 class ValidatorTest extends TestCase
 {
     #[Test]
+    public function aChatTitleIsOneLine(): void
+    {
+        self::assertSame('Spring VAT question', (new Validator())->chatTitle("  Spring \r\n\t VAT   question \n"));
+    }
+
+    #[Test]
+    public function anEmptyChatTitleIsRefused(): void
+    {
+        $this->expectException(LocalizedException::class);
+
+        (new Validator())->chatTitle("  \n ");
+    }
+
+    #[Test]
+    public function aChatTitleLongerThanTheColumnIsRefused(): void
+    {
+        self::assertSame(
+            str_repeat('é', Validator::MAX_CHAT_TITLE_LENGTH),
+            (new Validator())->chatTitle(str_repeat('é', Validator::MAX_CHAT_TITLE_LENGTH))
+        );
+
+        $this->expectException(LocalizedException::class);
+
+        (new Validator())->chatTitle(str_repeat('é', Validator::MAX_CHAT_TITLE_LENGTH + 1));
+    }
+
+    #[Test]
     public function aNameIsTrimmed(): void
     {
         self::assertSame('Spring sale', (new Validator())->name("  Spring sale \n"));

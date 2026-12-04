@@ -22,6 +22,9 @@
         <button type="button" id="mago-ws-new-project" class="mago-ws-new-project">
             <?= $escaper->escapeHtml(__('New project')) ?>
         </button>
+        <input type="search" id="mago-ws-search" class="mago-ws-search" autocomplete="off"
+               placeholder="<?= $escaper->escapeHtmlAttr(__('Search chats and projects')) ?>"
+               aria-label="<?= $escaper->escapeHtmlAttr(__('Search chats and projects')) ?>">
         <nav id="mago-ws-rail-list" class="mago-ws-rail-list" aria-live="polite"></nav>
     </aside>
 
