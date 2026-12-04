@@ -1,0 +1,35 @@
+<?php
+/**
+ * The projects workspace: the rail (projects and their chats) and the chat.
+ *
+ * @var \MadeByMouses\MagoProjects\Block\Adminhtml\Workspace $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+?>
+<?= /* @noEscape */ $block->getChildHtml('mago.theme.tokens') ?>
+
+<div id="mago-workspace" class="mago-workspace">
+    <aside class="mago-ws-rail" aria-label="<?= $escaper->escapeHtmlAttr(__('Projects')) ?>">
+        <div class="mago-ws-rail-head">
+            <a class="mago-ws-back" href="<?= $escaper->escapeUrl($block->getDashboardUrl()) ?>">
+                &larr; <?= $escaper->escapeHtml(__('Back to admin')) ?>
+            </a>
+            <h1 class="mago-ws-title"><?= $escaper->escapeHtml(__('Projects')) ?></h1>
+        </div>
+        <button type="button" id="mago-ws-new-chat" class="mago-ws-new-chat">
+            <?= $escaper->escapeHtml(__('New chat')) ?>
+        </button>
+        <nav id="mago-ws-rail-list" class="mago-ws-rail-list" aria-live="polite"></nav>
+    </aside>
+
+    <main class="mago-ws-main">
+        <div id="mago-chat" class="mago-chat-panel is-embedded is-open">
+            <?= /* @noEscape */ $block->getChildHtml('mago.conversation') ?>
+        </div>
+    </main>
+</div>
+
+<script>
+window.MAGO_PROJECTS = <?= /* @noEscape */ $block->getWorkspaceConfigJson() ?>;
+</script>
+<?= /* @noEscape */ $block->getChildHtml('mago.bootstrap') ?>

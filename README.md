@@ -51,10 +51,28 @@ is off (a plugin on `AbstractProjectsAction`). The administrator always comes fr
 | `assignChat` | POST | `conversation_id`, `project_id` (none or 0: out of every project) | `success` |
 | `archiveChat` | POST | `conversation_id`, `archived=0` to restore | `success` |
 
+## The workspace
+
+`Stores > Mago Assistant > Projects` (only while the setting is on) opens a full page without the admin chrome:
+the projects and their chats in a rail on the left, Mago's own chat in the middle. The panel's expand button goes
+there too, on the conversation that is open, through `expandUrl` (see `Model/Panel/ExpandUrl`).
+
+- The chat is core's `createChat`, mounted on the page with no host (there is no admin form here to act on). The page
+  is started through the core bootstrap partial, whose `entry` argument names our module
+  (`view/adminhtml/layout/mago_projects_workspace_index.xml`).
+- A chat started inside a project joins it when its first turn ends (the chat's `stream-end` event), because a chat
+  only exists then.
+- The address follows the selection (`?project=&chat=`), so a reload or a link lands on the same chat.
+- With projects off the page does not exist: the usual "page not found".
+
 ## Status
 
-Built so far: setting, ACL, tables, the archive policy, the prompt contributor, the repositories and the endpoints.
-Not built yet: the workspace page, the menu entry and the `expandUrl` provider.
+Built: setting, ACL, tables, the archive policy, the prompt contributor, the repositories, the endpoints, the menu
+entry, the workspace page with the rail and the chat, and the expand button.
+Not built yet: creating, renaming, archiving and deleting projects and chats from the page, the Archived section,
+the sidebar with the project's details and instructions.
+
+Needs a core with the bootstrap `entry` argument (the core change "Let a page that mounts the chat name its own entry module").
 
 ## Tests
 
@@ -67,3 +85,6 @@ From a Magento install that has the package path-linked:
 `Test/Integration/db-flow.php` runs the repositories, the policy and the instruction reader against the real
 schema inside one transaction that is always rolled back, and prints PASS or FAIL per rule (ownership, archive
 rules, the foreign keys, delete, and that a move or archive leaves the retention clock alone).
+
+`Test/Js/workspace.test.cjs` runs the rail and the workspace script in jsdom against a fake chat and fake
+endpoints (needs node and jsdom).

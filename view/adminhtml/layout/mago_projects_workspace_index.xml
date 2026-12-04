@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<page layout="admin-empty" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <css src="MadeByMouses_MagoProjects::css/workspace.css"/>
+    </head>
+    <body>
+        <attribute name="class" value="mago-workspace-page"/>
+        <referenceContainer name="content">
+            <block class="MadeByMouses\MagoProjects\Block\Adminhtml\Workspace" name="mago.workspace" template="MadeByMouses_MagoProjects::workspace.phtml" cacheable="false">
+                <!-- The chat is core's: its theme tokens, its conversation markup, and its bootstrap, started from our entry module -->
+                <block class="MagoAssistant\Mago\Block\Adminhtml\ThemeTokens" name="mago.theme.tokens" template="MagoAssistant_Mago::chat/theme-tokens.phtml" cacheable="false"/>
+                <block class="MagoAssistant\Mago\Block\Adminhtml\ChatPanel" name="mago.conversation" template="MagoAssistant_Mago::chat/conversation.phtml" cacheable="false"/>
+                <block class="MagoAssistant\Mago\Block\Adminhtml\ChatPanel" name="mago.bootstrap" template="MagoAssistant_Mago::chat/bootstrap.phtml" cacheable="false">
+                    <arguments>
+                        <argument name="entry" xsi:type="string">MadeByMouses_MagoProjects/js/workspace</argument>
+                    </arguments>
+                </block>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

@@ -1,0 +1,107 @@
+// Runs the real workspace.js and rail.js in jsdom with a fake chat and fake endpoints.
+// Needs node and jsdom (npm i jsdom somewhere on the module path), then: node Test/Js/workspace.test.cjs
+const fs = require('fs');
+const {JSDOM} = require('jsdom');
+const JS = require('path').resolve(__dirname, '../../view/adminhtml/web/js') + '/';
+const results = [];
+const check = (n, ok, x) => results.push((ok ? 'PASS ' : 'FAIL ') + n + (ok || !x ? '' : ' ' + x));
+const tick = (ms = 15) => new Promise((r) => setTimeout(r, ms));
+
+async function boot({selected = {project: 0, chat: 0}, projects, chatsByProject}) {
+    const dom = new JSDOM('<!doctype html><body><div id="mago-workspace"><button id="mago-ws-new-chat"></button><nav id="mago-ws-rail-list"></nav><div id="mago-chat"></div></div></body>',
+        {url: 'http://magento2.test/admin/mago_projects/workspace/index/key/k/', pretendToBeVisual: true});
+    const w = dom.window;
+    const calls = [];
+    const chatCalls = [];
+    const listeners = {};
+    const fakeChat = {
+        loadConversation: (id, title) => chatCalls.push(['load', id, title]),
+        newChat: () => chatCalls.push(['new']),
+        on: (e, fn) => { (listeners[e] = listeners[e] || []).push(fn); }
+    };
+    w.MAGO_PROJECTS = {
+        urls: {index: '/p/index/key/k/', conversations: '/p/conv/key/k/', assignChat: '/p/assign/key/k/'},
+        formKey: 'FK', selected, i18n: {}
+    };
+    w.MAGO_CONFIG = {};
+    w.MagoUI = {};
+    w.fetch = (url, opts = {}) => {
+        calls.push({url, method: opts.method || 'GET', body: opts.body && Object.fromEntries(opts.body.entries())});
+        let data;
+        if (url.startsWith('/p/index')) data = {projects};
+        else if (url.startsWith('/p/conv')) {
+            const m = /project_id=(\d+)/.exec(url);
+            data = {conversations: chatsByProject[m ? m[1] : 'none']};
+        } else data = {success: true};
+        return Promise.resolve({json: () => Promise.resolve(data)});
+    };
+    global.window = w; global.document = w.document; global.fetch = w.fetch; global.FormData = w.FormData;
+    const registry = {};
+    const load = (name) => {
+        if (name === 'MagoAssistant_Mago/js/chat/create-chat') return () => fakeChat;
+        if (registry[name]) return registry[name];
+        const file = JS + name.replace('MadeByMouses_MagoProjects/js/', '') + '.js';
+        let r; new Function('define', fs.readFileSync(file, 'utf8')).call(null, (d, f) => { r = f(...d.map(load)); });
+        return (registry[name] = r);
+    };
+    load('MadeByMouses_MagoProjects/js/workspace');
+    await tick(40);
+    return {w, calls, chatCalls, listeners, text: () => w.document.getElementById('mago-ws-rail-list').textContent};
+}
+
+(async () => {
+    const projects = [{id: 3, name: 'Spring <b>sale</b>'}];
+    const chats = {none: [{id: 11, title: 'Loose chat', project_id: null}], 3: [{id: 12, title: 'In project', project_id: 3}]};
+
+    let s = await boot({projects, chatsByProject: chats});
+    check('index and the chat lists are requested', s.calls.filter((c) => c.url.startsWith('/p/index')).length === 1 && s.calls.filter((c) => c.url.startsWith('/p/conv')).length === 2, JSON.stringify(s.calls.map((c) => c.url)));
+    check('the project query uses ? after the key url', s.calls.some((c) => c.url === '/p/conv/key/k/?project_id=3'));
+    check('projects first, the chats in no project last', /Spring.*In project.*No project.*Loose chat/.test(s.text()), s.text());
+    check('a project name is text, never markup', s.w.document.querySelectorAll('#mago-ws-rail-list b').length === 0 && s.text().includes('Spring <b>sale</b>'));
+
+    s.w.document.querySelector('[data-chat="12"]').click();
+    check('opening a chat loads it into the chat', JSON.stringify(s.chatCalls) === '[["load",12,"In project"]]', JSON.stringify(s.chatCalls));
+    check('the address follows the selection', s.w.location.search === '?project=3&chat=12', s.w.location.search);
+    check('the open chat is marked', s.w.document.querySelector('[data-chat="12"]').classList.contains('is-selected'));
+
+    s.w.document.querySelector('.mago-ws-group-add').click();
+    check('+ starts a new chat in that project', s.chatCalls[1][0] === 'new' && s.w.location.search === '?project=3', s.w.location.search);
+
+    // a chat started in the project joins it when its first turn ends
+    s.calls.length = 0;
+    s.listeners['stream-end'].forEach((fn) => fn({conversationId: 99}));
+    await tick(40);
+    const post = s.calls.find((c) => c.method === 'POST');
+    check('a new chat is assigned to the selected project', post && post.url === '/p/assign/key/k/' && post.body.conversation_id === '99' && post.body.project_id === '3' && post.body.form_key === 'FK', JSON.stringify(post));
+    check('the rail is reloaded afterwards', s.calls.some((c) => c.url.startsWith('/p/index')));
+
+    // a chat the rail already knows is not moved again
+    s.calls.length = 0;
+    s.listeners['stream-end'].forEach((fn) => fn({conversationId: 12}));
+    await tick(40);
+    check('a known chat is not assigned again', !s.calls.some((c) => c.method === 'POST'));
+
+    // new chat with no project: not assigned
+    s.w.document.getElementById('mago-ws-new-chat').click();
+    s.calls.length = 0;
+    s.listeners['stream-end'].forEach((fn) => fn({conversationId: 100}));
+    await tick(40);
+    check('a chat started in no project is not assigned', !s.calls.some((c) => c.method === 'POST'));
+
+    // collapse
+    const title = s.w.document.querySelector('.mago-ws-group-title');
+    title.click();
+    check('a group collapses', title.getAttribute('aria-expanded') === 'false' && s.w.document.querySelector('.mago-ws-chats').hidden === true);
+
+    // landing on ?chat=12 loads it with its project
+    s = await boot({selected: {project: 0, chat: 12}, projects, chatsByProject: chats});
+    check('a link with ?chat= opens that chat', JSON.stringify(s.chatCalls) === '[["load",12,"In project"]]', JSON.stringify(s.chatCalls));
+    check('and selects its project', s.w.location.search === '?project=3&chat=12', s.w.location.search);
+
+    // an endpoint failure shows an error and keeps the page alive
+    const bad = await boot({projects: null, chatsByProject: chats});
+    check('a failing load shows the error line', bad.text().includes('Could not load your projects'), bad.text());
+
+    console.log(results.join('\n'));
+    process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
+})();

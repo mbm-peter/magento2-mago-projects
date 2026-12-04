@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <add id="MadeByMouses_MagoProjects::projects" title="Projects" module="MadeByMouses_MagoProjects" parent="MagoAssistant_Mago::assistant_menu" action="mago_projects/workspace/index" resource="MadeByMouses_MagoProjects::projects" dependsOnConfig="mago/projects/enabled" sortOrder="12"/>
+    </menu>
+</config>

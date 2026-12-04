@@ -1,5 +1,14 @@
 <?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <!-- The side panel's expand button opens the workspace -->
+    <type name="MagoAssistant\Mago\Block\Adminhtml\ChatPanel">
+        <arguments>
+            <argument name="panelConfigProviders" xsi:type="array">
+                <item name="mago_projects_expand_url" xsi:type="object">MadeByMouses\MagoProjects\Model\Panel\ExpandUrl</item>
+            </argument>
+        </arguments>
+    </type>
+
     <!-- Every projects endpoint extends the abstract action, and a plugin on a class also applies to its subclasses -->
     <type name="MadeByMouses\MagoProjects\Controller\Adminhtml\Projects\AbstractProjectsAction">
         <plugin name="mago_projects_require_enabled" type="MadeByMouses\MagoProjects\Plugin\Controller\Adminhtml\RequireProjectsEnabled"/>

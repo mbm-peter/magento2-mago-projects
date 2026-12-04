@@ -1,0 +1,73 @@
+<?php
+/**
+ * Copyright © Made by Mouses
+ */
+declare(strict_types=1);
+
+namespace MadeByMouses\MagoProjects\Block\Adminhtml;
+
+use Magento\Backend\Block\Template;
+use Magento\Backend\Block\Template\Context;
+use Magento\Framework\Serialize\Serializer\Json;
+
+/**
+ * What the workspace page hands to its script: the endpoint urls (with the admin secret key, as
+ * Magento builds them), the form key for the POSTs, the chat the url asks for, and the strings.
+ */
+class Workspace extends Template
+{
+    private const ENDPOINTS = [
+        'index' => 'projects/index',
+        'conversations' => 'projects/conversations',
+        'save' => 'projects/save',
+        'archive' => 'projects/archive',
+        'delete' => 'projects/delete',
+        'assignChat' => 'projects/assignChat',
+        'archiveChat' => 'projects/archiveChat',
+    ];
+
+    public function __construct(Context $context, private readonly Json $json, array $data = [])
+    {
+        parent::__construct($context, $data);
+    }
+
+    public function getDashboardUrl(): string
+    {
+        return $this->getUrl('adminhtml/dashboard');
+    }
+
+    /**
+     * window.MAGO_PROJECTS, as JSON for the page's inline script.
+     */
+    public function getWorkspaceConfigJson(): string
+    {
+        $urls = [];
+        foreach (self::ENDPOINTS as $name => $path) {
+            $urls[$name] = $this->getUrl('mago_projects/' . $path);
+        }
+
+        return (string)$this->json->serialize([
+            'urls' => $urls,
+            'formKey' => $this->getFormKey(),
+            'selected' => [
+                'project' => (int)$this->getRequest()->getParam('project', 0),
+                'chat' => (int)$this->getRequest()->getParam('chat', 0),
+            ],
+            'i18n' => $this->getStrings(),
+        ]);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function getStrings(): array
+    {
+        $strings = [
+            'No project', 'New chat', 'New chat in this project', 'Collapse', 'Expand',
+            'No chats yet', 'Could not load your projects. Try again.', 'Untitled chat',
+            'Moving this chat into the project failed.',
+        ];
+
+        return array_combine($strings, array_map(static fn (string $s): string => (string)__($s), $strings));
+    }
+}
