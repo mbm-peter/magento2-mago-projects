@@ -141,6 +141,8 @@ define([
 
     load().then(function () {
         if (!state.selectedChatId) {
+            // The welcome state only shows once the chat is told nothing is on screen
+            chat.showGreetingIfEmpty();
             return;
         }
         var found = null;

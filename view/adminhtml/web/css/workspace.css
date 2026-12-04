@@ -6,6 +6,12 @@ body.mago-workspace-page {
     margin: 0;
 }
 
+/* The admin's own chrome has no place on this page (the empty layout still renders the menu block) */
+body.mago-workspace-page .menu-wrapper,
+body.mago-workspace-page .page-header {
+    display: none;
+}
+
 .mago-workspace {
     display: grid;
     grid-template-columns: 280px minmax(0, 1fr);
@@ -30,9 +36,11 @@ body.mago-workspace-page {
 
 .mago-ws-back {
     display: inline-block;
-    margin-bottom: 8px;
+    margin-bottom: 16px;
+    padding: 4px 0;
     font-size: 13px;
-    color: var(--mago-ink-soft, #6b645d);
+    color: var(--mago-ink, #1a1a1a);
+    opacity: 0.75;
     text-decoration: none;
 }
 
@@ -48,26 +56,55 @@ body.mago-workspace-page {
 
 .mago-ws-new-chat {
     margin: 8px 16px 12px;
-    padding: 8px 12px;
-    border: 1px solid var(--mago-hairline, #e6e2dd);
+    padding: 9px 12px;
+    border: 0;
     border-radius: 8px;
-    background: var(--mago-surface, #fff);
-    color: inherit;
+    background: var(--mago-accent, #f26322);
+    color: var(--mago-accent-text, #fff);
     font: inherit;
     font-size: 14px;
+    font-weight: 600;
     cursor: pointer;
-    text-align: left;
+    text-align: center;
+}
+
+.mago-ws-new-chat::before {
+    content: '+ ';
 }
 
 .mago-ws-new-chat:hover {
-    border-color: var(--mago-accent, #f26322);
+    background: var(--mago-accent-hover, var(--mago-accent, #f26322));
+    filter: brightness(0.95);
+}
+
+.mago-ws-new-chat:focus-visible,
+.mago-ws-chat:focus-visible,
+.mago-ws-group-title:focus-visible,
+.mago-ws-group-add:focus-visible {
+    outline: 2px solid var(--mago-accent, #f26322);
+    outline-offset: 1px;
 }
 
 .mago-ws-rail-list {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    padding: 0 8px 16px;
+    padding: 0 8px 24px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(55, 51, 48, 0.2) transparent;
+}
+
+.mago-ws-rail-list::-webkit-scrollbar {
+    width: 8px;
+}
+
+.mago-ws-rail-list::-webkit-scrollbar-button {
+    display: none;
+}
+
+.mago-ws-rail-list::-webkit-scrollbar-thumb {
+    border-radius: 4px;
+    background: rgba(55, 51, 48, 0.2);
 }
 
 .mago-ws-group {
@@ -115,7 +152,23 @@ body.mago-workspace-page {
 
 .mago-ws-group-count {
     font-weight: 400;
-    opacity: 0.7;
+}
+
+.mago-ws-group-title::before {
+    content: '';
+    flex: none;
+    width: 9px;
+    height: 9px;
+    margin: 0 6px 3px 3px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    border-bottom-right-radius: 2px;
+    transform: rotate(45deg);
+    transition: transform 0.15s ease;
+}
+
+.mago-ws-group-title[aria-expanded='false']::before {
+    transform: rotate(-45deg);
 }
 
 .mago-ws-group-add {

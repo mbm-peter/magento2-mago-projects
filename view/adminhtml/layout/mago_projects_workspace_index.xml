@@ -1,5 +1,7 @@
 <?xml version="1.0"?>
 <page layout="admin-empty" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <!-- admin-empty carries no stylesheets; this brings in the admin's, which include Mago's chat styles -->
+    <update handle="styles"/>
     <head>
         <css src="MadeByMouses_MagoProjects::css/workspace.css"/>
     </head>

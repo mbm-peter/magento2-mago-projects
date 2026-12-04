@@ -13,10 +13,11 @@ async function boot({selected = {project: 0, chat: 0}, projects, chatsByProject}
     const w = dom.window;
     const calls = [];
     const chatCalls = [];
+    const greets = [];
     const listeners = {};
     const fakeChat = {
         loadConversation: (id, title) => chatCalls.push(['load', id, title]),
-        newChat: () => chatCalls.push(['new']),
+        newChat: () => chatCalls.push(['new']), showGreetingIfEmpty: () => { greets.push(1); },
         on: (e, fn) => { (listeners[e] = listeners[e] || []).push(fn); }
     };
     w.MAGO_PROJECTS = {
@@ -46,7 +47,7 @@ async function boot({selected = {project: 0, chat: 0}, projects, chatsByProject}
     };
     load('MadeByMouses_MagoProjects/js/workspace');
     await tick(40);
-    return {w, calls, chatCalls, listeners, text: () => w.document.getElementById('mago-ws-rail-list').textContent};
+    return {w, calls, chatCalls, greets, listeners, text: () => w.document.getElementById('mago-ws-rail-list').textContent};
 }
 
 (async () => {
@@ -59,6 +60,7 @@ async function boot({selected = {project: 0, chat: 0}, projects, chatsByProject}
     check('projects first, the chats in no project last', /Spring.*In project.*No project.*Loose chat/.test(s.text()), s.text());
     check('a project name is text, never markup', s.w.document.querySelectorAll('#mago-ws-rail-list b').length === 0 && s.text().includes('Spring <b>sale</b>'));
 
+    check('with no chat selected the welcome state is asked for', s.greets.length === 1);
     s.w.document.querySelector('[data-chat="12"]').click();
     check('opening a chat loads it into the chat', JSON.stringify(s.chatCalls) === '[["load",12,"In project"]]', JSON.stringify(s.chatCalls));
     check('the address follows the selection', s.w.location.search === '?project=3&chat=12', s.w.location.search);
@@ -95,6 +97,7 @@ async function boot({selected = {project: 0, chat: 0}, projects, chatsByProject}
 
     // landing on ?chat=12 loads it with its project
     s = await boot({selected: {project: 0, chat: 12}, projects, chatsByProject: chats});
+    check('a link with ?chat= does not ask for the welcome state', s.greets.length === 0);
     check('a link with ?chat= opens that chat', JSON.stringify(s.chatCalls) === '[["load",12,"In project"]]', JSON.stringify(s.chatCalls));
     check('and selects its project', s.w.location.search === '?project=3&chat=12', s.w.location.search);
 
