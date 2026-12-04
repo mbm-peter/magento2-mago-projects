@@ -19,12 +19,13 @@ class ProjectContextTest extends TestCase
     /**
      * @param array{name: string, instructions: string}|null $project
      */
-    private function contributor(bool $enabled, ?array $project, array $context = [], ?array $activeProject = null): ProjectContext
+    private function contributor(bool $enabled, ?array $project, array $context = [], ?array $activeProject = null, bool $firstTurn = true): ProjectContext
     {
         $feature = $this->createStub(Feature::class);
         $feature->method('isEnabled')->willReturn($enabled);
         $state = $this->createStub(StateReader::class);
         $state->method('projectOf')->willReturn($project);
+        $state->method('isFirstTurn')->willReturn($firstTurn);
         $state->method('activeProjectOf')->willReturnCallback(
             static fn (int $id, int $admin): ?array => $id === 5 && $admin === 7 ? $activeProject : null
         );
@@ -48,12 +49,32 @@ class ProjectContextTest extends TestCase
     }
 
     #[Test]
+    public function theFirstTurnOfAStoredChatGetsTheProjectFromTheRequestContext(): void
+    {
+        // The controller stores the chat and its first message before the prompt is built
+        $project = ['name' => 'Spring sale 2027', 'instructions' => 'Answer in Dutch.'];
+
+        $text = $this->contributor(true, null, ['project_id' => 5], $project, true)->contribute(37, 7);
+
+        self::assertStringContainsString('project "Spring sale 2027"', $text);
+        self::assertStringEndsWith("\nAnswer in Dutch.", $text);
+    }
+
+    #[Test]
+    public function aLaterTurnOfAChatInNoProjectIsNotMovedByTheRequestContext(): void
+    {
+        $project = ['name' => 'Spring sale 2027', 'instructions' => 'x'];
+
+        self::assertSame('', $this->contributor(true, null, ['project_id' => 5], $project, false)->contribute(37, 7));
+    }
+
+    #[Test]
     public function aStoredChatIgnoresTheRequestContext(): void
     {
         $stored = ['name' => 'Stored', 'instructions' => ''];
         $sent = ['name' => 'Sent', 'instructions' => ''];
 
-        $text = $this->contributor(true, $stored, ['project_id' => 5], $sent)->contribute(4, 7);
+        $text = $this->contributor(true, $stored, ['project_id' => 5], $sent, true)->contribute(4, 7);
 
         self::assertStringContainsString('project "Stored"', $text);
         self::assertStringNotContainsString('Sent', $text);
@@ -64,7 +85,7 @@ class ProjectContextTest extends TestCase
     {
         $sent = ['name' => 'Sent', 'instructions' => ''];
 
-        self::assertSame('', $this->contributor(true, null, ['project_id' => 5], $sent)->contribute(4, 7));
+        self::assertSame('', $this->contributor(true, null, ['project_id' => 5], $sent, false)->contribute(4, 7));
     }
 
     #[Test]

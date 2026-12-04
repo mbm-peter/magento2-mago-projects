@@ -78,8 +78,8 @@ Not built yet: renaming a chat, search.
 
 The first message of a chat: a chat only joins its project when its first answer ends, so the project is not stored yet
 when that message is sent. The workspace sends the project id with every message as `requestContext` (key
-`projects`), core hands it to contributors as `PromptRequestContextInterface`, and `ProjectContext` uses it only when
-there is no stored conversation, and only for a project that belongs to the administrator and is not archived.
+`projects`), core hands it to contributors as `PromptRequestContextInterface`, and `ProjectContext` uses it only on the first turn (no stored
+project and at most one message, since core stores the chat and that message before it builds the prompt), and only for a project that belongs to the administrator and is not archived.
 
 Needs a core with the bootstrap `entry` argument (the core change "Let a page that mounts the chat name its own entry module"), `ask(text)`, `requestContext` and `PromptRequestContextInterface`.
 

@@ -43,6 +43,10 @@ class ProjectContext implements PromptContributorInterface
         $project = $conversationId === null
             ? $this->projectOfNewChat($adminUserId)
             : $this->state->projectOf($conversationId, $adminUserId);
+        // The first message of a chat: no project is stored yet, the workspace says where it was started
+        if ($project === null && $conversationId !== null && $this->state->isFirstTurn($conversationId)) {
+            $project = $this->projectOfNewChat($adminUserId);
+        }
         if ($project === null) {
             return '';
         }
@@ -63,9 +67,9 @@ class ProjectContext implements PromptContributorInterface
     }
 
     /**
-     * The first message of a chat has no stored conversation yet, so the workspace says which project it
-     * is started in, under the "projects" key of the request context. A chat that is stored is looked up by
-     * its own record instead, so a later request can never move it.
+     * The first message of a chat has no stored project yet, so the workspace says which project it is
+     * started in, under the "projects" key of the request context. Only the first turn reads it: a later
+     * request can never move a chat, because its own record decides from then on.
      *
      * @return array{name: string, instructions: string}|null
      */

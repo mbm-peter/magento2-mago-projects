@@ -49,6 +49,32 @@ class StateReader
     }
 
     /**
+     * Whether this is the first turn of the conversation: no project is stored for it and it holds at most
+     * one message, the one being answered. The chat controller stores the conversation and that message
+     * before it builds the prompt, so this is what a brand-new chat looks like at that point.
+     */
+    public function isFirstTurn(int $conversationId): bool
+    {
+        $connection = $this->resource->getConnection();
+        $stored = $connection->fetchOne(
+            $connection->select()
+                ->from($this->resource->getTableName('mago_conversation_state'), ['conversation_id'])
+                ->where('conversation_id = ?', $conversationId)
+        );
+        if ($stored !== false) {
+            return false;
+        }
+
+        $messages = (int)$connection->fetchOne(
+            $connection->select()
+                ->from($this->resource->getTableName('mago_message'), ['COUNT(*)'])
+                ->where('conversation_id = ?', $conversationId)
+        );
+
+        return $messages <= 1;
+    }
+
+    /**
      * A project by id, for a chat that is not stored yet. Only one the administrator owns that is not in
      * the archive counts: the id came from the browser, so it proves nothing by itself.
      *
