@@ -1,0 +1,111 @@
+/*
+ * Copyright © Made by Mouses
+ */
+
+/**
+ * A small modal on the native <dialog> element. Everything shown goes in with textContent / value.
+ *
+ *   open({
+ *       title: string,
+ *       fields: [{name, label, type: 'text'|'textarea'|'select', value, options: [{value, label}], required}],
+ *       actions: [{label, kind: 'primary'|'danger'|'plain', run(values) -> Promise|void, close: bool}],
+ *       cancelLabel: string
+ *   })
+ *
+ * An action's run() may reject with an Error: its message is shown in the dialog and the dialog stays open.
+ */
+define([], function () {
+    'use strict';
+
+    function el(tag, className, text) {
+        var node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+    }
+
+    function open(spec) {
+        var dialog = el('dialog', 'mago-ws-dialog');
+        var form = el('form', 'mago-ws-dialog-form');
+        form.method = 'dialog';
+        form.appendChild(el('h2', 'mago-ws-dialog-title', spec.title));
+
+        var inputs = {};
+        (spec.fields || []).forEach(function (field, i) {
+            var row = el('div', 'mago-ws-field');
+            var id = 'mago-ws-f-' + i;
+            var label = el('label', 'mago-ws-field-label', field.label);
+            label.htmlFor = id;
+            var input;
+            if (field.type === 'textarea') {
+                input = el('textarea');
+                input.rows = 6;
+            } else if (field.type === 'select') {
+                input = el('select');
+                (field.options || []).forEach(function (o) {
+                    var option = el('option', '', o.label);
+                    option.value = String(o.value);
+                    input.appendChild(option);
+                });
+            } else {
+                input = el('input');
+                input.type = 'text';
+            }
+            input.id = id;
+            input.name = field.name;
+            input.value = field.value === null || field.value === undefined ? '' : String(field.value);
+            if (field.required) input.required = true;
+            inputs[field.name] = input;
+            row.appendChild(label);
+            row.appendChild(input);
+            form.appendChild(row);
+        });
+
+        var error = el('div', 'mago-ws-dialog-error');
+        error.setAttribute('role', 'alert');
+        form.appendChild(error);
+
+        var buttons = el('div', 'mago-ws-dialog-buttons');
+        function values() {
+            var out = {};
+            Object.keys(inputs).forEach(function (name) { out[name] = inputs[name].value; });
+            return out;
+        }
+        function close() {
+            dialog.close();
+            dialog.remove();
+        }
+        (spec.actions || []).forEach(function (action) {
+            var button = el('button', 'mago-ws-btn is-' + (action.kind || 'plain'), action.label);
+            button.type = 'button';
+            button.addEventListener('click', function () {
+                if (!form.reportValidity()) return;
+                error.textContent = '';
+                button.disabled = true;
+                Promise.resolve().then(function () { return action.run(values()); }).then(function () {
+                    if (action.close !== false) close();
+                }, function (e) {
+                    error.textContent = (e && e.message) || '';
+                }).then(function () { button.disabled = false; });
+            });
+            buttons.appendChild(button);
+        });
+        var cancel = el('button', 'mago-ws-btn is-plain', spec.cancelLabel || 'Cancel');
+        cancel.type = 'button';
+        cancel.addEventListener('click', close);
+        buttons.appendChild(cancel);
+        form.appendChild(buttons);
+
+        form.addEventListener('submit', function (e) { e.preventDefault(); });
+        dialog.addEventListener('cancel', function (e) { e.preventDefault(); close(); });
+        dialog.appendChild(form);
+        document.body.appendChild(dialog);
+        dialog.showModal();
+        var first = form.querySelector('input, textarea, select');
+        if (first) first.focus();
+
+        return {close: close};
+    }
+
+    return {open: open};
+});

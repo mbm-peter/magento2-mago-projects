@@ -66,6 +66,9 @@ class Workspace extends Template
             'No project', 'New chat', 'New chat in this project', 'Collapse', 'Expand',
             'No chats yet', 'Could not load your projects. Try again.', 'Untitled chat',
             'Moving this chat into the project failed.',
+            'Chat options', 'Edit project', 'New project', 'Name', 'Instructions for Mago in this project',
+            'Save', 'Cancel', 'Archive project', 'Archive chat', 'Restore', 'Delete permanently', 'Archived',
+            'Delete this project and all its chats? This cannot be undone.', 'Move', 'Project',
         ];
 
         return array_combine($strings, array_map(static fn (string $s): string => (string)__($s), $strings));

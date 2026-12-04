@@ -69,8 +69,10 @@ there too, on the conversation that is open, through `expandUrl` (see `Model/Pan
 
 Built: setting, ACL, tables, the archive policy, the prompt contributor, the repositories, the endpoints, the menu
 entry, the workspace page with the rail and the chat, and the expand button.
-Not built yet: creating, renaming, archiving and deleting projects and chats from the page, the Archived section,
-the sidebar with the project's details and instructions.
+From the page: create and edit a project (name and the instructions Mago follows in it), archive and restore
+projects and chats, move a chat between projects, and delete an archived project with its chats. Archived items sit
+in a collapsed "Archived" section at the bottom of the rail.
+Not built yet: a project overview with its chats and instructions in the main area, renaming a chat, search.
 
 Needs a core with the bootstrap `entry` argument (the core change "Let a page that mounts the chat name its own entry module").
 

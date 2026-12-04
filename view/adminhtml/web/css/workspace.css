@@ -248,3 +248,176 @@ body.mago-workspace-page .page-header {
     max-width: 860px;
     height: 100%;
 }
+
+/* New project, row menus, archive */
+.mago-ws-new-project {
+    margin: 0 16px 12px;
+    padding: 7px 12px;
+    border: 1px solid var(--mago-hairline, #e6e2dd);
+    border-radius: 8px;
+    background: var(--mago-panel, #fff);
+    color: var(--mago-ink, #1a1a1a);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.mago-ws-new-project:hover {
+    border-color: var(--mago-accent, #f26322);
+}
+
+.mago-ws-chat-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.mago-ws-chat-row .mago-ws-chat {
+    flex: 1;
+    min-width: 0;
+    padding-right: 32px;
+}
+
+.mago-ws-row-menu {
+    position: absolute;
+    right: 4px;
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--mago-ink-soft, #6b645d);
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0;
+}
+
+.mago-ws-chat-row:hover .mago-ws-row-menu,
+.mago-ws-row-menu:focus-visible {
+    opacity: 1;
+}
+
+.mago-ws-row-menu:hover {
+    background: var(--mago-tint, rgba(0, 0, 0, 0.06));
+}
+
+.mago-ws-group-edit {
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--mago-ink-soft, #6b645d);
+    cursor: pointer;
+}
+
+.mago-ws-group-edit:hover {
+    color: var(--mago-ink, #1a1a1a);
+    background: var(--mago-tint, rgba(0, 0, 0, 0.04));
+}
+
+.mago-ws-group.is-archive {
+    margin-top: 16px;
+    padding-top: 8px;
+    border-top: 1px solid var(--mago-hairline, #e6e2dd);
+}
+
+.mago-ws-chat.is-project {
+    font-style: italic;
+}
+
+/* The dialog */
+.mago-ws-dialog {
+    width: min(480px, 92vw);
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: var(--mago-panel, #fff);
+    color: var(--mago-ink, #1a1a1a);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    font-family: var(--mago-font, inherit);
+}
+
+.mago-ws-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.4);
+}
+
+.mago-ws-dialog-form {
+    padding: 20px;
+}
+
+.mago-ws-dialog-title {
+    margin: 0 0 16px;
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.mago-ws-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 12px;
+}
+
+.mago-ws-field-label {
+    font-size: 13px;
+    color: var(--mago-ink-soft, #6b645d);
+}
+
+.mago-ws-field input,
+.mago-ws-field textarea,
+.mago-ws-field select {
+    padding: 8px 10px;
+    border: 1px solid var(--mago-control-border, #928983);
+    border-radius: 8px;
+    font: inherit;
+    font-size: 14px;
+    box-sizing: border-box;
+    width: 100%;
+}
+
+.mago-ws-field textarea {
+    resize: vertical;
+}
+
+.mago-ws-dialog-error {
+    min-height: 18px;
+    margin-bottom: 8px;
+    font-size: 13px;
+    color: #b3261e;
+}
+
+.mago-ws-dialog-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.mago-ws-btn {
+    padding: 8px 14px;
+    border: 1px solid var(--mago-hairline, #e6e2dd);
+    border-radius: 8px;
+    background: var(--mago-panel, #fff);
+    color: inherit;
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.mago-ws-btn.is-primary {
+    border-color: transparent;
+    background: var(--mago-accent, #f26322);
+    color: var(--mago-accent-text, #fff);
+    font-weight: 600;
+}
+
+.mago-ws-btn.is-danger {
+    border-color: #b3261e;
+    color: #b3261e;
+}
+
+.mago-ws-btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+}

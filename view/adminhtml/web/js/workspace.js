@@ -14,8 +14,9 @@
  */
 define([
     'MagoAssistant_Mago/js/chat/create-chat',
-    'MadeByMouses_MagoProjects/js/rail'
-], function (createChat, createRail) {
+    'MadeByMouses_MagoProjects/js/rail',
+    'MadeByMouses_MagoProjects/js/dialog'
+], function (createChat, createRail, dialog) {
     'use strict';
 
     var config = window.MAGO_PROJECTS;
@@ -63,6 +64,7 @@ define([
 
     var state = {
         groups: [],
+        archived: {projects: [], chats: []},
         selectedProjectId: config.selected.project || null,
         selectedChatId: config.selected.chat || null,
         error: null
@@ -78,9 +80,90 @@ define([
                 chat.loadConversation(row.id, row.title);
                 sync();
             },
-            onNewChat: newChat
+            onNewChat: newChat,
+            onEditProject: editProject,
+            onChatMenu: chatMenu
         }
     });
+
+    function projectOptions() {
+        return [{value: '', label: t('No project')}].concat(state.groups.filter(function (g) { return g.project; })
+            .map(function (g) { return {value: g.project.id, label: g.project.name}; }));
+    }
+
+    // A project: create (project null) or edit. An archived project can be restored or deleted.
+    function editProject(project, archived) {
+        var fields = [
+            {name: 'name', label: t('Name'), value: project ? project.name : '', required: true},
+            {name: 'instructions', label: t('Instructions for Mago in this project'), type: 'textarea',
+                value: project ? project.instructions : ''}
+        ];
+        var actions = [{
+            label: t('Save'), kind: 'primary',
+            run: function (values) {
+                return post('save', {project_id: project ? project.id : null, name: values.name,
+                    instructions: values.instructions}).then(load);
+            }
+        }];
+        if (project && !archived) {
+            actions.push({label: t('Archive project'), kind: 'plain', run: function () {
+                return post('archive', {project_id: project.id}).then(function () {
+                    if (state.selectedProjectId === project.id) state.selectedProjectId = null;
+                    return load();
+                });
+            }});
+        }
+        if (project && archived) {
+            actions.push({label: t('Restore'), kind: 'plain', run: function () {
+                return post('archive', {project_id: project.id, archived: 0}).then(load);
+            }});
+            actions.push({label: t('Delete permanently'), kind: 'danger', run: function () {
+                if (!window.confirm(t('Delete this project and all its chats? This cannot be undone.'))) {
+                    return null;
+                }
+                return post('delete', {project_id: project.id}).then(load);
+            }});
+        }
+        dialog.open({title: project ? t('Edit project') : t('New project'), fields: fields, actions: actions,
+            cancelLabel: t('Cancel')});
+    }
+
+    // A chat: move it into a project (or out of all), archive it, or restore it
+    function chatMenu(row, archived) {
+        var inProject = null;
+        state.groups.forEach(function (g) {
+            if (g.chats.some(function (c) { return c.id === row.id; })) inProject = g.project ? g.project.id : '';
+        });
+        var actions = [];
+        if (archived) {
+            actions.push({label: t('Restore'), kind: 'primary', run: function () {
+                return post('archiveChat', {conversation_id: row.id, archived: 0}).then(load);
+            }});
+        } else {
+            actions.push({label: t('Move'), kind: 'primary', run: function (values) {
+                return post('assignChat', {conversation_id: row.id, project_id: values.project || 0}).then(function () {
+                    state.selectedProjectId = values.project ? parseInt(values.project, 10) : null;
+                    return load();
+                });
+            }});
+            actions.push({label: t('Archive chat'), kind: 'plain', run: function () {
+                return post('archiveChat', {conversation_id: row.id}).then(function () {
+                    if (state.selectedChatId === row.id) {
+                        state.selectedChatId = null;
+                        chat.newChat();
+                    }
+                    return load();
+                });
+            }});
+        }
+        dialog.open({
+            title: row.title || t('Untitled chat'),
+            fields: archived ? [] : [{name: 'project', label: t('Project'), type: 'select',
+                options: projectOptions(), value: inProject === null ? '' : inProject}],
+            actions: actions,
+            cancelLabel: t('Cancel')
+        });
+    }
 
     function newChat(projectId) {
         state.selectedProjectId = projectId;
@@ -105,16 +188,18 @@ define([
     function load() {
         return get('index').then(function (data) {
             var projects = data.projects;
-            var requests = [get('conversations')].concat(projects.map(function (project) {
-                return get('conversations', {project_id: project.id});
-            }));
+            var requests = [get('conversations'), get('index', {archived: 1}), get('conversations', {archived: 1})]
+                .concat(projects.map(function (project) {
+                    return get('conversations', {project_id: project.id});
+                }));
 
             return Promise.all(requests).then(function (answers) {
                 var groups = projects.map(function (project, i) {
-                    return {project: {id: project.id, name: project.name}, chats: answers[i + 1].conversations};
+                    return {project: project, chats: answers[i + 3].conversations};
                 });
                 groups.push({project: null, chats: answers[0].conversations});
                 state.groups = groups;
+                state.archived = {projects: answers[1].projects, chats: answers[2].conversations};
                 state.error = null;
             });
         }).catch(function () {
@@ -162,5 +247,8 @@ define([
 
     document.getElementById('mago-ws-new-chat').addEventListener('click', function () {
         newChat(null);
+    });
+    document.getElementById('mago-ws-new-project').addEventListener('click', function () {
+        editProject(null, false);
     });
 });

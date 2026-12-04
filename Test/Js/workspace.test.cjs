@@ -7,8 +7,8 @@ const results = [];
 const check = (n, ok, x) => results.push((ok ? 'PASS ' : 'FAIL ') + n + (ok || !x ? '' : ' ' + x));
 const tick = (ms = 15) => new Promise((r) => setTimeout(r, ms));
 
-async function boot({selected = {project: 0, chat: 0}, projects, chatsByProject}) {
-    const dom = new JSDOM('<!doctype html><body><div id="mago-workspace"><button id="mago-ws-new-chat"></button><nav id="mago-ws-rail-list"></nav><div id="mago-chat"></div></div></body>',
+async function boot({selected = {project: 0, chat: 0}, projects, chatsByProject, archivedProjects, archivedChats}) {
+    const dom = new JSDOM('<!doctype html><body><div id="mago-workspace"><button id="mago-ws-new-chat"></button><button id="mago-ws-new-project"></button><nav id="mago-ws-rail-list"></nav><div id="mago-chat"></div></div></body>',
         {url: 'http://magento2.test/admin/mago_projects/workspace/index/key/k/', pretendToBeVisual: true});
     const w = dom.window;
     const calls = [];
@@ -21,7 +21,7 @@ async function boot({selected = {project: 0, chat: 0}, projects, chatsByProject}
         on: (e, fn) => { (listeners[e] = listeners[e] || []).push(fn); }
     };
     w.MAGO_PROJECTS = {
-        urls: {index: '/p/index/key/k/', conversations: '/p/conv/key/k/', assignChat: '/p/assign/key/k/'},
+        urls: {index: '/p/index/key/k/', conversations: '/p/conv/key/k/', assignChat: '/p/assign/key/k/', save: '/p/save/key/k/', archive: '/p/archive/key/k/', archiveChat: '/p/archiveChat/key/k/'},
         formKey: 'FK', selected, i18n: {}
     };
     w.MAGO_CONFIG = {};
@@ -29,13 +29,16 @@ async function boot({selected = {project: 0, chat: 0}, projects, chatsByProject}
     w.fetch = (url, opts = {}) => {
         calls.push({url, method: opts.method || 'GET', body: opts.body && Object.fromEntries(opts.body.entries())});
         let data;
-        if (url.startsWith('/p/index')) data = {projects};
+        if (url.startsWith('/p/index')) data = {projects: /archived=1/.test(url) ? (archivedProjects || []) : projects};
+        else if (url.startsWith('/p/conv') && /archived=1/.test(url)) data = {conversations: archivedChats || []};
         else if (url.startsWith('/p/conv')) {
             const m = /project_id=(\d+)/.exec(url);
             data = {conversations: chatsByProject[m ? m[1] : 'none']};
         } else data = {success: true};
         return Promise.resolve({json: () => Promise.resolve(data)});
     };
+    w.HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
+    w.HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };
     global.window = w; global.document = w.document; global.fetch = w.fetch; global.FormData = w.FormData;
     const registry = {};
     const load = (name) => {
@@ -55,7 +58,7 @@ async function boot({selected = {project: 0, chat: 0}, projects, chatsByProject}
     const chats = {none: [{id: 11, title: 'Loose chat', project_id: null}], 3: [{id: 12, title: 'In project', project_id: 3}]};
 
     let s = await boot({projects, chatsByProject: chats});
-    check('index and the chat lists are requested', s.calls.filter((c) => c.url.startsWith('/p/index')).length === 1 && s.calls.filter((c) => c.url.startsWith('/p/conv')).length === 2, JSON.stringify(s.calls.map((c) => c.url)));
+    check('projects, chats and the archive are requested', s.calls.filter((c) => c.url.startsWith('/p/index')).length === 2 && s.calls.filter((c) => c.url.startsWith('/p/conv')).length === 3, JSON.stringify(s.calls.map((c) => c.url)));
     check('the project query uses ? after the key url', s.calls.some((c) => c.url === '/p/conv/key/k/?project_id=3'));
     check('projects first, the chats in no project last', /Spring.*In project.*No project.*Loose chat/.test(s.text()), s.text());
     check('a project name is text, never markup', s.w.document.querySelectorAll('#mago-ws-rail-list b').length === 0 && s.text().includes('Spring <b>sale</b>'));
@@ -104,6 +107,66 @@ async function boot({selected = {project: 0, chat: 0}, projects, chatsByProject}
     // an endpoint failure shows an error and keeps the page alive
     const bad = await boot({projects: null, chatsByProject: chats});
     check('a failing load shows the error line', bad.text().includes('Could not load your projects'), bad.text());
+
+
+    // management
+    const a = await boot({projects: [{id: 3, name: 'Spring', instructions: 'Be brief'}], chatsByProject: chats,
+        archivedProjects: [{id: 8, name: 'Old project', instructions: ''}], archivedChats: [{id: 40, title: 'Old chat'}]});
+    const fill = (name, value) => { a.w.document.querySelector('.mago-ws-dialog [name="' + name + '"]').value = value; };
+    const btn = (label) => [...a.w.document.querySelectorAll('.mago-ws-dialog .mago-ws-btn')].find((b) => b.textContent === label);
+    const posts = () => a.calls.filter((c) => c.method === 'POST');
+    check('an archived section lists archived projects and chats', /Archived.*Old project.*Old chat/.test(a.text()), a.text());
+
+    a.w.document.getElementById('mago-ws-new-project').click();
+    check('New project opens a dialog', !!a.w.document.querySelector('.mago-ws-dialog[open]'));
+    fill('name', 'Launch');
+    fill('instructions', 'Answer in Dutch');
+    btn('Save').click();
+    await tick(40);
+    const saved = posts().find((c) => c.url === '/p/save/key/k/');
+    check('Save posts a new project (no id) with its instructions', saved && saved.body.name === 'Launch' && saved.body.instructions === 'Answer in Dutch' && saved.body.form_key === 'FK' && !('project_id' in saved.body), JSON.stringify(saved));
+    check('the dialog closes after saving', !a.w.document.querySelector('.mago-ws-dialog'));
+
+    a.calls.length = 0;
+    a.w.document.querySelector('.mago-ws-group-edit').click();
+    check('editing fills the dialog from the project', a.w.document.querySelector('.mago-ws-dialog [name="name"]').value === 'Spring' && a.w.document.querySelector('.mago-ws-dialog [name="instructions"]').value === 'Be brief');
+    btn('Archive project').click();
+    await tick(40);
+    const arch = posts().find((c) => c.url === '/p/archive/key/k/');
+    check('Archive project posts the id', arch && arch.body.project_id === '3' && !('archived' in arch.body), JSON.stringify(arch));
+
+    a.calls.length = 0;
+    a.w.document.querySelector('[data-chat="11"]').parentElement.querySelector('.mago-ws-row-menu').click();
+    fill('project', '3');
+    btn('Move').click();
+    await tick(40);
+    const moved = posts().find((c) => c.url === '/p/assign/key/k/');
+    check('Move posts the chat and the project', moved && moved.body.conversation_id === '11' && moved.body.project_id === '3', JSON.stringify(moved));
+
+    a.calls.length = 0;
+    a.w.document.querySelector('[data-chat="11"]').parentElement.querySelector('.mago-ws-row-menu').click();
+    fill('project', '');
+    btn('Move').click();
+    await tick(40);
+    const out = posts().find((c) => c.url === '/p/assign/key/k/');
+    check('Move to "No project" posts project 0', out && out.body.project_id === '0', JSON.stringify(out));
+
+    a.calls.length = 0;
+    a.w.document.querySelector('[data-chat="40"]').parentElement.querySelector('.mago-ws-row-menu').click();
+    btn('Restore').click();
+    await tick(40);
+    const rest = posts().find((c) => c.url === '/p/archiveChat/key/k/');
+    check('Restore posts archived=0', rest && rest.body.conversation_id === '40' && rest.body.archived === '0', JSON.stringify(rest));
+    a.w.document.querySelector('.mago-ws-dialog') && btn('Cancel').click();
+
+    // the dialog shows a failure and stays open
+    a.w.fetch = () => Promise.resolve({json: () => Promise.resolve({error: 'Name is required.'})});
+    global.fetch = a.w.fetch;
+    a.w.document.getElementById('mago-ws-new-project').click();
+    fill('name', 'x');
+    btn('Save').click();
+    await tick(40);
+    check('a failed save shows the error and keeps the dialog', a.w.document.querySelector('.mago-ws-dialog-error').textContent === 'Name is required.');
 
     console.log(results.join('\n'));
     process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
