@@ -7,8 +7,8 @@ const results = [];
 const check = (n, ok, x) => results.push((ok ? 'PASS ' : 'FAIL ') + n + (ok || !x ? '' : ' ' + x));
 const tick = (ms = 15) => new Promise((r) => setTimeout(r, ms));
 
-async function boot({selected = {project: 0, chat: 0}, projects, chatsByProject, archivedProjects, archivedChats}) {
-    const dom = new JSDOM('<!doctype html><body><div id="mago-workspace"><button id="mago-ws-new-chat"></button><button id="mago-ws-new-project"></button><nav id="mago-ws-rail-list"></nav><div id="mago-chat"></div></div></body>',
+async function boot({selected = {project: 0, chat: 0, view: ''}, projects, chatsByProject, archivedProjects, archivedChats}) {
+    const dom = new JSDOM('<!doctype html><body><div id="mago-workspace"><button id="mago-ws-new-chat"></button><button id="mago-ws-new-project"></button><nav id="mago-ws-rail-list"></nav><section id="mago-ws-overview" hidden></section><div id="mago-chat"></div></div></body>',
         {url: 'http://magento2.test/admin/mago_projects/workspace/index/key/k/', pretendToBeVisual: true});
     const w = dom.window;
     const calls = [];
@@ -94,9 +94,14 @@ async function boot({selected = {project: 0, chat: 0}, projects, chatsByProject,
     check('a chat started in no project is not assigned', !s.calls.some((c) => c.method === 'POST'));
 
     // collapse
-    const title = s.w.document.querySelector('.mago-ws-group-title');
-    title.click();
-    check('a group collapses', title.getAttribute('aria-expanded') === 'false' && s.w.document.querySelector('.mago-ws-chats').hidden === true);
+    const none = [...s.w.document.querySelectorAll('.mago-ws-group-title')].find((b) => b.textContent.startsWith('No project'));
+    none.click();
+    check('the no-project group collapses', none.getAttribute('aria-expanded') === 'false');
+    const proj = () => s.w.document.querySelector('.mago-ws-group-title');
+    proj().click();
+    check('clicking a project opens it unfolded', proj().getAttribute('aria-expanded') === 'true' && s.w.document.querySelector('.mago-ws-chats').hidden === false);
+    proj().click();
+    check('clicking the open project folds it', proj().getAttribute('aria-expanded') === 'false');
 
     // landing on ?chat=12 loads it with its project
     s = await boot({selected: {project: 0, chat: 12}, projects, chatsByProject: chats});
@@ -167,6 +172,29 @@ async function boot({selected = {project: 0, chat: 0}, projects, chatsByProject,
     btn('Save').click();
     await tick(40);
     check('a failed save shows the error and keeps the dialog', a.w.document.querySelector('.mago-ws-dialog-error').textContent === 'Name is required.');
+
+
+    // overview
+    const o = await boot({projects: [{id: 3, name: 'Spring <i>x</i>', instructions: 'Be brief\nAnswer in Dutch'}], chatsByProject: {none: [], 3: [{id: 12, title: 'In project', updated_at: '2026-12-04 21:56:07'}]}});
+    const ov = () => o.w.document.getElementById('mago-ws-overview');
+    check('the overview is hidden until a project is clicked', ov().hidden === true && o.w.document.getElementById('mago-chat').hidden !== true);
+    o.w.document.querySelector('.mago-ws-group-title').click();
+    check('clicking a project opens its overview and hides the chat', ov().hidden === false && o.w.document.getElementById('mago-chat').hidden === true);
+    check('the overview shows name, instructions and chats as text', ov().querySelector('.mago-ov-title').textContent === 'Spring <i>x</i>' && ov().querySelectorAll('i').length === 0 && ov().querySelector('.mago-ov-instructions').textContent === 'Be brief\nAnswer in Dutch' && !!ov().querySelector('[data-chat="12"]'));
+    check('the address says overview', o.w.location.search === '?project=3&view=overview', o.w.location.search);
+    check('the project is marked in the rail', o.w.document.querySelector('.mago-ws-group-title').classList.contains('is-selected'));
+    ov().querySelector('[data-chat="12"]').click();
+    check('opening a chat from the overview shows the chat again', ov().hidden === true && o.w.document.getElementById('mago-chat').hidden === false && JSON.stringify(o.chatCalls.slice(-1)) === '[["load",12,"In project"]]', JSON.stringify(o.chatCalls));
+    o.w.document.querySelector('.mago-ws-group-title').click();
+    [...ov().querySelectorAll('.mago-ws-btn')].find((b) => b.textContent === 'New chat in this project').click();
+    check('New chat from the overview starts a chat in that project', ov().hidden === true && o.chatCalls.slice(-1)[0][0] === 'new' && o.w.location.search === '?project=3', o.w.location.search);
+    o.w.document.querySelector('.mago-ws-group-title').click();
+    [...ov().querySelectorAll('.mago-ws-btn')].find((b) => b.textContent === 'Edit project').click();
+    check('Edit from the overview opens the project dialog', o.w.document.querySelector('.mago-ws-dialog [name="name"]').value === 'Spring <i>x</i>');
+    const o2 = await boot({selected: {project: 3, chat: 0, view: 'overview'}, projects: [{id: 3, name: 'Spring', instructions: ''}], chatsByProject: {none: [], 3: []}});
+    check('a link with view=overview lands on the overview', o2.w.document.getElementById('mago-ws-overview').hidden === false && o2.w.document.querySelector('.mago-ov-none') !== null);
+    const o3 = await boot({selected: {project: 99, chat: 0, view: 'overview'}, projects: [{id: 3, name: 'Spring', instructions: ''}], chatsByProject: {none: [], 3: []}});
+    check('an overview link to an unknown project falls back to the chat', o3.w.document.getElementById('mago-ws-overview').hidden === true && o3.w.document.getElementById('mago-chat').hidden !== true);
 
     console.log(results.join('\n'));
     process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);

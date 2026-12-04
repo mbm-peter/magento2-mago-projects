@@ -16,6 +16,7 @@
  *   }
  *
  *   hooks.onOpenChat(chat, projectId)      a chat was clicked
+ *   hooks.onOpenProject(project)           a project's title was clicked (it also folds or unfolds the group)
  *   hooks.onNewChat(projectId | null)      a new chat in that project (null: in none)
  *   hooks.onEditProject(project, archived) the edit button of a project (archived: it is in the archive)
  *   hooks.onChatMenu(chat, archived)       the "..." button of a chat
@@ -78,15 +79,17 @@ define([], function () {
             return item;
         }
 
-        function section(key, titleButton, extra, rows, emptyText) {
+        function section(key, titleButton, extra, rows, emptyText, onTitle, selected) {
             var wrap = el('section', 'mago-ws-group');
             var head = el('div', 'mago-ws-group-head');
             var items = el('ul', 'mago-ws-chats');
             items.hidden = !!collapsed[key];
             titleButton.addEventListener('click', function () {
-                collapsed[key] = !collapsed[key];
+                // A project that is not open yet opens (unfolded); clicking the open one folds it
+                collapsed[key] = onTitle && !selected ? false : !collapsed[key];
                 items.hidden = collapsed[key];
                 titleButton.setAttribute('aria-expanded', collapsed[key] ? 'false' : 'true');
+                if (onTitle) onTitle();
             });
             head.appendChild(titleButton);
             extra.forEach(function (node) { head.appendChild(node); });
@@ -115,8 +118,14 @@ define([], function () {
             var key = project ? String(project.id) : 'none';
             var rows = group.chats.map(function (chat) { return chatRow(chat, model, projectId, false); });
 
-            return section(key, heading(key, project ? project.name : t('No project'), group.chats.length),
-                extra, rows, t('No chats yet'));
+            var title = heading(key, project ? project.name : t('No project'), group.chats.length);
+            if (project && project.id === model.overviewProjectId) {
+                title.classList.add('is-selected');
+            }
+
+            return section(key, title, extra, rows, t('No chats yet'), project ? function () {
+                hooks.onOpenProject(project);
+            } : null, !!project && project.id === model.overviewProjectId);
         }
 
         function renderArchive(model) {

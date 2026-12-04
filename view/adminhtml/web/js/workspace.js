@@ -15,8 +15,9 @@
 define([
     'MagoAssistant_Mago/js/chat/create-chat',
     'MadeByMouses_MagoProjects/js/rail',
-    'MadeByMouses_MagoProjects/js/dialog'
-], function (createChat, createRail, dialog) {
+    'MadeByMouses_MagoProjects/js/dialog',
+    'MadeByMouses_MagoProjects/js/overview'
+], function (createChat, createRail, dialog, createOverview) {
     'use strict';
 
     var config = window.MAGO_PROJECTS;
@@ -67,17 +68,44 @@ define([
         archived: {projects: [], chats: []},
         selectedProjectId: config.selected.project || null,
         selectedChatId: config.selected.chat || null,
+        overviewProjectId: config.selected.view === 'overview' ? (config.selected.project || null) : null,
         error: null
     };
+
+    var chatElement = document.getElementById('mago-chat');
+    var overview = createOverview({
+        root: document.getElementById('mago-ws-overview'),
+        t: t,
+        hooks: {
+            onOpenChat: function (row) {
+                openChat(row, state.overviewProjectId);
+            },
+            onNewChat: function (project) {
+                newChat(project.id);
+            },
+            onEdit: function (project) {
+                editProject(project, false);
+            }
+        }
+    });
+
+    function openChat(row, projectId) {
+        state.overviewProjectId = null;
+        state.selectedProjectId = projectId;
+        state.selectedChatId = row.id;
+        chat.loadConversation(row.id, row.title);
+        sync();
+    }
 
     var rail = createRail({
         list: document.getElementById('mago-ws-rail-list'),
         t: t,
         hooks: {
-            onOpenChat: function (row, projectId) {
-                state.selectedProjectId = projectId;
-                state.selectedChatId = row.id;
-                chat.loadConversation(row.id, row.title);
+            onOpenChat: openChat,
+            onOpenProject: function (project) {
+                state.overviewProjectId = project.id;
+                state.selectedProjectId = project.id;
+                state.selectedChatId = null;
                 sync();
             },
             onNewChat: newChat,
@@ -166,6 +194,7 @@ define([
     }
 
     function newChat(projectId) {
+        state.overviewProjectId = null;
         state.selectedProjectId = projectId;
         state.selectedChatId = null;
         chat.newChat();
@@ -174,8 +203,25 @@ define([
 
     // The address follows the selection, so a reload (or a link) lands on the same chat
     function sync() {
-        var q = query({project: state.selectedProjectId || null, chat: state.selectedChatId || null});
+        var overviewGroup = null;
+        state.groups.forEach(function (g) {
+            if (g.project && g.project.id === state.overviewProjectId) overviewGroup = g;
+        });
+        // An archived or deleted project has no overview any more
+        if (!overviewGroup) state.overviewProjectId = null;
+
+        var q = query({
+            project: state.selectedProjectId || null,
+            chat: state.selectedChatId || null,
+            view: state.overviewProjectId ? 'overview' : null
+        });
         window.history.replaceState(null, '', window.location.pathname + (q ? '?' + q : ''));
+        if (overviewGroup) {
+            overview.show(overviewGroup.project, overviewGroup.chats);
+        } else {
+            overview.hide();
+        }
+        chatElement.hidden = !!overviewGroup;
         rail.render(state);
     }
 
@@ -225,6 +271,11 @@ define([
     });
 
     load().then(function () {
+        if (state.overviewProjectId) {
+            // The overview is showing; the chat behind it starts blank for when the admin opens one
+            chat.showGreetingIfEmpty();
+            return;
+        }
         if (!state.selectedChatId) {
             // The welcome state only shows once the chat is told nothing is on screen
             chat.showGreetingIfEmpty();

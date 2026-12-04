@@ -421,3 +421,120 @@ body.mago-workspace-page .page-header {
     opacity: 0.5;
     cursor: default;
 }
+
+/* The project overview */
+.mago-ws-overview[hidden],
+.mago-ws-main .mago-chat-panel[hidden] {
+    display: none;
+}
+
+.mago-ws-overview {
+    width: 100%;
+    max-width: 760px;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 40px 32px;
+    box-sizing: border-box;
+}
+
+.mago-ov-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.mago-ov-title {
+    margin: 0;
+    min-width: 0;
+    font-size: 24px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.mago-ov-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.mago-ov-heading {
+    margin: 24px 0 8px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--mago-ink-soft, #6b645d);
+}
+
+.mago-ov-instructions {
+    margin: 0;
+    padding: 12px 14px;
+    border: 1px solid var(--mago-hairline, #e6e2dd);
+    border-radius: 8px;
+    background: var(--mago-surface, #faf8f6);
+    font-size: 14px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.mago-ov-none {
+    margin: 0;
+    font-size: 14px;
+    color: var(--mago-ink-soft, #6b645d);
+}
+
+.mago-ov-chats {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--mago-hairline, #e6e2dd);
+    border-radius: 8px;
+}
+
+.mago-ov-chats:empty {
+    display: none;
+}
+
+.mago-ov-chats li + li {
+    border-top: 1px solid var(--mago-hairline, #e6e2dd);
+}
+
+.mago-ov-chat {
+    display: flex;
+    width: 100%;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 14px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.mago-ov-chat:hover {
+    background: var(--mago-tint, rgba(0, 0, 0, 0.04));
+}
+
+.mago-ov-chat-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mago-ov-chat-date {
+    flex: none;
+    color: var(--mago-ink-soft, #6b645d);
+    font-size: 13px;
+}
+
+.mago-ws-group-title.is-selected {
+    color: var(--mago-ink, #1a1a1a);
+    background: var(--mago-tint, rgba(0, 0, 0, 0.07));
+}
