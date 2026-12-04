@@ -1,0 +1,31 @@
+{
+    "mago_project": {
+        "column": {
+            "entity_id": true,
+            "owner_admin_user_id": true,
+            "name": true,
+            "instructions": true,
+            "archived_at": true,
+            "created_at": true,
+            "updated_at": true
+        },
+        "index": {
+            "MAGO_PROJECT_OWNER_ADMIN_USER_ID": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "mago_conversation_state": {
+        "column": {
+            "conversation_id": true,
+            "project_id": true,
+            "archived_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "FK_B512097D939A42992DD4A93DDF27F90C": true,
+            "MAGO_CONVERSATION_STATE_PROJECT_ID_MAGO_PROJECT_ENTITY_ID": true
+        }
+    }
+}

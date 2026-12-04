@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<!--
+ * @author Made by Mouses <info@madebymouses.com>
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Module/etc/module.xsd">
+    <module name="MadeByMouses_MagoProjects">
+        <sequence>
+            <!-- Core first: its tables exist before ours reference them, and its seams are registered -->
+            <module name="MagoAssistant_Mago"/>
+        </sequence>
+    </module>
+</config>

@@ -1,0 +1,19 @@
+{
+    "name": "madebymouses/magento2-mago-projects",
+    "description": "Projects for the Mago admin assistant: group chats into projects, archive them, and give a project its own instructions.",
+    "type": "magento2-module",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.2",
+        "magento/framework": "*",
+        "mago-assistant/magento2-mago": "*"
+    },
+    "autoload": {
+        "files": [
+            "registration.php"
+        ],
+        "psr-4": {
+            "MadeByMouses\\MagoProjects\\": ""
+        }
+    }
+}

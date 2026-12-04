@@ -1,0 +1,72 @@
+<?php
+/**
+ * Copyright © Made by Mouses
+ */
+declare(strict_types=1);
+
+namespace MadeByMouses\MagoProjects\Model\Project;
+
+use Magento\Framework\App\ResourceConnection;
+
+/**
+ * Reads what the package knows about conversations: whether one is archived, and the instructions
+ * of its project. Reads only; the repositories write.
+ *
+ * A conversation is archived when its own archived_at is set or its project's is. Archiving a project
+ * writes nothing to its chats, so restoring the project brings back exactly what was visible before.
+ */
+class StateReader
+{
+    public function __construct(private readonly ResourceConnection $resource)
+    {
+    }
+
+    /**
+     * Of the given conversation ids, the ones that are archived, on their own or through their project.
+     *
+     * @param int[] $conversationIds
+     * @return int[]
+     */
+    public function archivedAmong(array $conversationIds): array
+    {
+        $conversationIds = array_values(array_unique(array_map('intval', $conversationIds)));
+        if ($conversationIds === []) {
+            return [];
+        }
+
+        $connection = $this->resource->getConnection();
+        $select = $connection->select()
+            ->from(['s' => $this->resource->getTableName('mago_conversation_state')], ['conversation_id'])
+            ->joinLeft(
+                ['p' => $this->resource->getTableName('mago_project')],
+                'p.entity_id = s.project_id',
+                []
+            )
+            ->where('s.conversation_id IN (?)', $conversationIds)
+            ->where('s.archived_at IS NOT NULL OR p.archived_at IS NOT NULL');
+
+        return array_map('intval', $connection->fetchCol($select));
+    }
+
+    /**
+     * The instructions of the project a conversation belongs to, or null when it has none. Only a
+     * project the administrator owns counts, so a stored project id alone never reaches the prompt.
+     */
+    public function instructionsOf(int $conversationId, int $adminUserId): ?string
+    {
+        $connection = $this->resource->getConnection();
+        $select = $connection->select()
+            ->from(['s' => $this->resource->getTableName('mago_conversation_state')], [])
+            ->join(
+                ['p' => $this->resource->getTableName('mago_project')],
+                'p.entity_id = s.project_id',
+                ['instructions']
+            )
+            ->where('s.conversation_id = ?', $conversationId)
+            ->where('p.owner_admin_user_id = ?', $adminUserId);
+
+        $instructions = $connection->fetchOne($select);
+
+        return is_string($instructions) && trim($instructions) !== '' ? $instructions : null;
+    }
+}

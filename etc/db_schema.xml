@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="mago_project" resource="default" engine="innodb" comment="Mago Projects">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true" comment="Entity ID"/>
+        <column xsi:type="int" name="owner_admin_user_id" unsigned="true" nullable="false" comment="Admin User Who Owns The Project"/>
+        <column xsi:type="varchar" name="name" nullable="false" length="255" comment="Project Name"/>
+        <column xsi:type="text" name="instructions" nullable="true" comment="Instructions Added To The Prompt Of Its Chats"/>
+        <column xsi:type="timestamp" name="archived_at" nullable="true" comment="Archived At"/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP" comment="Created At"/>
+        <column xsi:type="timestamp" name="updated_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="true" comment="Updated At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="entity_id"/>
+        </constraint>
+        <index referenceId="MAGO_PROJECT_OWNER_ADMIN_USER_ID" indexType="btree">
+            <column name="owner_admin_user_id"/>
+        </index>
+    </table>
+
+    <!--
+        What the package knows about a conversation. Mago's own table is never altered, so removing the
+        package leaves every chat as a normal chat. A conversation with no row here is a plain, active chat.
+    -->
+    <table name="mago_conversation_state" resource="default" engine="innodb" comment="Mago Project State Of A Conversation">
+        <column xsi:type="int" name="conversation_id" unsigned="true" nullable="false" comment="Conversation ID"/>
+        <column xsi:type="int" name="project_id" unsigned="true" nullable="true" comment="Project ID"/>
+        <column xsi:type="timestamp" name="archived_at" nullable="true" comment="Archived At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="conversation_id"/>
+        </constraint>
+        <!-- A chat that is deleted (by the admin, the API or the retention job) takes its row along -->
+        <constraint xsi:type="foreign" referenceId="MAGO_CONVERSATION_STATE_CONVERSATION_ID" table="mago_conversation_state" column="conversation_id" referenceTable="mago_conversation" referenceColumn="entity_id" onDelete="CASCADE"/>
+        <!--
+            NO ACTION: a project that still owns chats cannot be removed by the database alone (InnoDB
+            refuses the delete, as RESTRICT does; the declarative schema has no RESTRICT). Deleting a
+            project goes through the repository, which deletes each chat through Mago first so that the
+            prompts stored for it are scrubbed. The foreign key creates the index on project_id itself.
+        -->
+        <constraint xsi:type="foreign" referenceId="MAGO_CONVERSATION_STATE_PROJECT_ID" table="mago_conversation_state" column="project_id" referenceTable="mago_project" referenceColumn="entity_id" onDelete="NO ACTION"/>
+    </table>
+</schema>

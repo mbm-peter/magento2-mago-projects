@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <!-- Archived chats are hidden and read-only -->
+    <type name="MagoAssistant\Mago\Model\Conversation\CompositePolicy">
+        <arguments>
+            <argument name="policies" xsi:type="array">
+                <item name="mago_projects_archived" xsi:type="object">MadeByMouses\MagoProjects\Model\Conversation\ArchivedPolicy</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!-- The instructions of a chat's project go into its prompt -->
+    <type name="MagoAssistant\Mago\Model\Ai\CompositePromptContributor">
+        <arguments>
+            <argument name="contributors" xsi:type="array">
+                <item name="mago_projects_instructions" xsi:type="object">MadeByMouses\MagoProjects\Model\Prompt\ProjectInstructions</item>
+            </argument>
+        </arguments>
+    </type>
+</config>
