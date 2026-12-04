@@ -7,7 +7,7 @@ declare(strict_types=1);
 namespace MadeByMouses\MagoProjects\Test\Unit\Model\Project;
 
 use MadeByMouses\MagoProjects\Model\Project\Validator;
-use MadeByMouses\MagoProjects\Model\Prompt\ProjectInstructions;
+use MadeByMouses\MagoProjects\Model\Prompt\ProjectContext;
 use Magento\Framework\Exception\LocalizedException;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -62,6 +62,6 @@ class ValidatorTest extends TestCase
     {
         $this->expectException(LocalizedException::class);
 
-        (new Validator())->instructions(str_repeat('a', ProjectInstructions::MAX_LENGTH + 1));
+        (new Validator())->instructions(str_repeat('a', ProjectContext::MAX_LENGTH + 1));
     }
 }

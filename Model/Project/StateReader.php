@@ -49,10 +49,13 @@ class StateReader
     }
 
     /**
-     * The instructions of the project a conversation belongs to, or null when it has none. Only a
-     * project the administrator owns counts, so a stored project id alone never reaches the prompt.
+     * The project a conversation belongs to: its name and instructions (the instructions may be an
+     * empty string), or null when the chat is in no project. Only a project the administrator owns
+     * counts, so a stored project id alone never reaches the prompt.
+     *
+     * @return array{name: string, instructions: string}|null
      */
-    public function instructionsOf(int $conversationId, int $adminUserId): ?string
+    public function projectOf(int $conversationId, int $adminUserId): ?array
     {
         $connection = $this->resource->getConnection();
         $select = $connection->select()
@@ -60,13 +63,16 @@ class StateReader
             ->join(
                 ['p' => $this->resource->getTableName('mago_project')],
                 'p.entity_id = s.project_id',
-                ['instructions']
+                ['name', 'instructions']
             )
             ->where('s.conversation_id = ?', $conversationId)
             ->where('p.owner_admin_user_id = ?', $adminUserId);
 
-        $instructions = $connection->fetchOne($select);
+        $row = $connection->fetchRow($select);
+        if (!is_array($row)) {
+            return null;
+        }
 
-        return is_string($instructions) && trim($instructions) !== '' ? $instructions : null;
+        return ['name' => (string)$row['name'], 'instructions' => (string)($row['instructions'] ?? '')];
     }
 }

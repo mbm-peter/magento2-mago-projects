@@ -6,7 +6,7 @@ declare(strict_types=1);
 
 namespace MadeByMouses\MagoProjects\Model\Project;
 
-use MadeByMouses\MagoProjects\Model\Prompt\ProjectInstructions;
+use MadeByMouses\MagoProjects\Model\Prompt\ProjectContext;
 use Magento\Framework\Exception\LocalizedException;
 
 /**
@@ -45,9 +45,9 @@ class Validator
         if ($instructions === '') {
             return null;
         }
-        if (mb_strlen($instructions) > ProjectInstructions::MAX_LENGTH) {
+        if (mb_strlen($instructions) > ProjectContext::MAX_LENGTH) {
             throw new LocalizedException(
-                __('Instructions can be at most %1 characters.', ProjectInstructions::MAX_LENGTH)
+                __('Instructions can be at most %1 characters.', ProjectContext::MAX_LENGTH)
             );
         }
 

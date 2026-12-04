@@ -16,7 +16,7 @@
     <type name="MagoAssistant\Mago\Model\Ai\CompositePromptContributor">
         <arguments>
             <argument name="contributors" xsi:type="array">
-                <item name="mago_projects_instructions" xsi:type="object">MadeByMouses\MagoProjects\Model\Prompt\ProjectInstructions</item>
+                <item name="mago_projects_context" xsi:type="object">MadeByMouses\MagoProjects\Model\Prompt\ProjectContext</item>
             </argument>
         </arguments>
     </type>

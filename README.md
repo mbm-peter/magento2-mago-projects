@@ -67,7 +67,7 @@ there too, on the conversation that is open, through `expandUrl` (see `Model/Pan
 
 ## Status
 
-Built: setting, ACL, tables, the archive policy, the prompt contributor, the repositories, the endpoints, the menu
+Built: setting, ACL, tables, the archive policy, the prompt contributor (`ProjectContext`), the repositories, the endpoints, the menu
 entry, the workspace page with the rail and the chat, and the expand button.
 From the page: create and edit a project (name and the instructions Mago follows in it), archive and restore
 projects and chats, move a chat between projects, and delete an archived project with its chats. Archived items sit
