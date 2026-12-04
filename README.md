@@ -35,10 +35,26 @@ switched off again.
 `Stores > Configuration > Mago Assistant > Projects > Enable Projects` (`mago/projects/enabled`), off by default.
 The ACL resource is `MadeByMouses_MagoProjects::projects`.
 
+## Endpoints
+
+Admin JSON endpoints under `mago_projects/projects/`, ACL `MadeByMouses_MagoProjects::projects`. They answer the
+data on success and `{"error": "..."}` on a failure, and `{"error": "Projects are not enabled."}` while the setting
+is off (a plugin on `AbstractProjectsAction`). The administrator always comes from the session, never from the request.
+
+| Endpoint | Method | Parameters | Answer |
+| --- | --- | --- | --- |
+| `index` | GET | `archived=1` for archived projects | `projects[]`: `id`, `name`, `instructions`, `archived`, `chat_count`, `updated_at` |
+| `conversations` | GET | `project_id` (none: chats in no project), `archived=1` | `conversations[]`: `id`, `title`, `updated_at`, `project_id` |
+| `save` | POST | `project_id` (none: create), `name`, `instructions` | `project` |
+| `archive` | POST | `project_id`, `archived=0` to restore | `success` |
+| `delete` | POST | `project_id` (archived projects only) | `success`, `deleted_chats` |
+| `assignChat` | POST | `conversation_id`, `project_id` (none or 0: out of every project) | `success` |
+| `archiveChat` | POST | `conversation_id`, `archived=0` to restore | `success` |
+
 ## Status
 
-Built so far: setting, ACL, tables, the archive policy, the prompt contributor, and the project and chat-assignment repositories. Not built yet: the admin
-endpoints, the workspace page and the menu entry.
+Built so far: setting, ACL, tables, the archive policy, the prompt contributor, the repositories and the endpoints.
+Not built yet: the workspace page, the menu entry and the `expandUrl` provider.
 
 ## Tests
 
