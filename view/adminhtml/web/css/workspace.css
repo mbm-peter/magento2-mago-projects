@@ -172,14 +172,17 @@ body.mago-workspace-page .page-header {
 }
 
 .mago-ws-group-add {
-    width: 24px;
-    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 26px;
+    height: 26px;
+    padding: 0;
     border: 0;
     border-radius: 6px;
     background: none;
     color: var(--mago-ink-soft, #6b645d);
-    font-size: 16px;
-    line-height: 1;
     cursor: pointer;
 }
 
@@ -281,8 +284,12 @@ body.mago-workspace-page .page-header {
 .mago-ws-row-menu {
     position: absolute;
     right: 4px;
-    width: 24px;
-    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
     border: 0;
     border-radius: 6px;
     background: none;
@@ -303,8 +310,13 @@ body.mago-workspace-page .page-header {
 }
 
 .mago-ws-group-edit {
-    width: 24px;
-    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 26px;
+    height: 26px;
+    padding: 0;
     border: 0;
     border-radius: 6px;
     background: none;

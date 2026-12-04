@@ -37,8 +37,32 @@ define([], function () {
             return node;
         }
 
-        function iconButton(className, glyph, label, onClick) {
-            var button = el('button', className, glyph);
+        // Line icons on a 16px grid, drawn in the text colour
+        var ICONS = {
+            plus: '<path d="M8 3.5v9M3.5 8h9"/>',
+            edit: '<path d="M10.5 3.5l2 2M3 13l.5-2.5 7-7 2 2-7 7L3 13z"/>',
+            more: '<circle cx="3.5" cy="8" r="1" fill="currentColor"/><circle cx="8" cy="8" r="1" fill="currentColor"/><circle cx="12.5" cy="8" r="1" fill="currentColor"/>'
+        };
+
+        function icon(name) {
+            var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('viewBox', '0 0 16 16');
+            svg.setAttribute('width', '16');
+            svg.setAttribute('height', '16');
+            svg.setAttribute('fill', 'none');
+            svg.setAttribute('stroke', 'currentColor');
+            svg.setAttribute('stroke-width', '1.5');
+            svg.setAttribute('stroke-linecap', 'round');
+            svg.setAttribute('stroke-linejoin', 'round');
+            svg.setAttribute('aria-hidden', 'true');
+            // Fixed markup from the table above, never admin input
+            svg.innerHTML = ICONS[name];
+            return svg;
+        }
+
+        function iconButton(className, iconName, label, onClick) {
+            var button = el('button', className);
+            button.appendChild(icon(iconName));
             button.type = 'button';
             button.title = label;
             button.setAttribute('aria-label', label);
@@ -72,7 +96,7 @@ define([], function () {
                 hooks.onOpenChat(chat, projectId);
             });
             item.appendChild(button);
-            item.appendChild(iconButton('mago-ws-row-menu', '\u22EF', t('Chat options'), function () {
+            item.appendChild(iconButton('mago-ws-row-menu', 'more', t('Chat options'), function () {
                 hooks.onChatMenu(chat, archived);
             }));
 
@@ -108,10 +132,10 @@ define([], function () {
             var projectId = project ? project.id : null;
             var extra = [];
             if (project) {
-                extra.push(iconButton('mago-ws-group-add', '+', t('New chat in this project'), function () {
+                extra.push(iconButton('mago-ws-group-add', 'plus', t('New chat in this project'), function () {
                     hooks.onNewChat(projectId);
                 }));
-                extra.push(iconButton('mago-ws-group-edit', '\u270E', t('Edit project'), function () {
+                extra.push(iconButton('mago-ws-group-edit', 'edit', t('Edit project'), function () {
                     hooks.onEditProject(project, false);
                 }));
             }
