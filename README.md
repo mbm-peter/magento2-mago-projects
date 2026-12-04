@@ -37,8 +37,8 @@ The ACL resource is `MadeByMouses_MagoProjects::projects`.
 
 ## Status
 
-Built so far: setting, ACL, tables, the archive policy, the prompt contributor, and the project and chat-assignment repositories.
-admin endpoints, the workspace page and the menu entry.
+Built so far: setting, ACL, tables, the archive policy, the prompt contributor, and the project and chat-assignment repositories. Not built yet: the admin
+endpoints, the workspace page and the menu entry.
 
 ## Tests
 
