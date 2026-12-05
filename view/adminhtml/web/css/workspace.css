@@ -734,8 +734,10 @@ body.mago-workspace-page .page-header {
     justify-content: space-between;
 }
 
+/* The + sits in the column of the counts below: the rail list pads 8px and a row 10px, and the
+   button pads 6px around its icon, so 12px here puts the icon's right edge 18px from the rail edge */
 .mago-ws-section-head {
-    padding: 14px 20px 4px 22px;
+    padding: 14px 12px 4px 22px;
 }
 
 .mago-ws-eyebrow,
