@@ -263,22 +263,12 @@ define([
     }
 
     function load() {
-        return get('index').then(function (data) {
-            var projects = data.projects;
-            var requests = [get('conversations'), get('index', {archived: 1}), get('conversations', {archived: 1})]
-                .concat(projects.map(function (project) {
-                    return get('conversations', {project_id: project.id});
-                }));
-
-            return Promise.all(requests).then(function (answers) {
-                var groups = projects.map(function (project, i) {
-                    return {project: project, chats: answers[i + 3].conversations};
-                });
-                groups.push({project: null, chats: answers[0].conversations});
-                state.groups = groups;
-                state.archived = {projects: answers[1].projects, chats: answers[2].conversations};
-                state.error = null;
-            });
+        // One request for the whole rail: every admin request takes the session lock, and requests
+        // sent together would wait on it half a second apart
+        return get('rail').then(function (data) {
+            state.groups = data.groups;
+            state.archived = data.archived;
+            state.error = null;
         }).catch(function () {
             state.error = t('Could not load your projects. Try again.');
         }).then(sync);

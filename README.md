@@ -43,6 +43,7 @@ is off (a plugin on `AbstractProjectsAction`). The administrator always comes fr
 
 | Endpoint | Method | Parameters | Answer |
 | --- | --- | --- | --- |
+| `rail` | GET | none | `groups[]` (`project` or null for no project, with its `chats[]`), `archived`: `projects[]`, `chats[]`. Everything the rail draws in one request: every admin request takes the session lock, and requests sent together wait on it half a second apart. The read-only endpoints (`rail`, `index`, `conversations`) also close the session once the administrator is known |
 | `index` | GET | `archived=1` for archived projects | `projects[]`: `id`, `name`, `instructions`, `archived`, `chat_count`, `updated_at` |
 | `conversations` | GET | `project_id` (none: chats in no project), `archived=1` | `conversations[]`: `id`, `title`, `updated_at`, `project_id` |
 | `save` | POST | `project_id` (none: create), `name`, `instructions` | `project` |

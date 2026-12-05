@@ -24,7 +24,7 @@ final class EndpointContractTest extends TestCase
     /** What changes or deletes data only answers POST, so Magento checks the form key on it. */
     private const POST = ['Save', 'Archive', 'Delete', 'AssignChat', 'ArchiveChat', 'RenameChat'];
 
-    private const GET = ['Index', 'Conversations'];
+    private const GET = ['Index', 'Conversations', 'Rail'];
 
     /**
      * @return array<string, array{string}>

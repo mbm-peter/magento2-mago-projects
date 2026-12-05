@@ -14,6 +14,7 @@ use MadeByMouses\MagoProjects\Controller\Adminhtml\Projects\AssignChat;
 use MadeByMouses\MagoProjects\Controller\Adminhtml\Projects\Conversations;
 use MadeByMouses\MagoProjects\Controller\Adminhtml\Projects\Delete;
 use MadeByMouses\MagoProjects\Controller\Adminhtml\Projects\Index;
+use MadeByMouses\MagoProjects\Controller\Adminhtml\Projects\Rail;
 use MadeByMouses\MagoProjects\Controller\Adminhtml\Projects\RenameChat;
 use MadeByMouses\MagoProjects\Model\Project\Validator;
 use MagoAssistant\Mago\Api\ConversationRepositoryInterface;
@@ -111,14 +112,43 @@ final class EndpointsTest extends ProjectsActionTestCase
     }
 
     #[Test]
+    public function railAnswersEverythingTheRailDrawsInOneGo(): void
+    {
+        $projects = $this->createMock(ProjectRepositoryInterface::class);
+        $projects->method('getListByOwner')->willReturnCallback(
+            static fn (int $admin, bool $archived): array => $archived
+                ? [array_merge(self::ROW, ['entity_id' => '8', 'name' => 'Old', 'archived_at' => 'x'])]
+                : [self::ROW]
+        );
+        $projects->expects(self::never())->method('getByIdForOwner');
+        $assignment = $this->createMock(ConversationAssignmentInterface::class);
+        $assignment->method('getList')->willReturnCallback(
+            static fn (int $admin, ?int $project, bool $archived): array => [[
+                'entity_id' => $archived ? 40 : ($project ?? 11), 'title' => 'T', 'updated_at' => 'u', 'project_id' => $project,
+            ]]
+        );
+
+        (new Rail(...$this->arguments(), ...[$assignment, $projects, new Presenter()]))->execute();
+
+        self::assertCount(1, $this->responses);
+        $answer = $this->responses[0];
+        self::assertSame([3, null], array_map(static fn (array $g) => $g['project']['id'] ?? null, $answer['groups']));
+        self::assertSame([3], array_column($answer['groups'][0]['chats'], 'id'));
+        self::assertSame([11], array_column($answer['groups'][1]['chats'], 'id'));
+        self::assertSame([8], array_column($answer['archived']['projects'], 'id'));
+        self::assertSame([40], array_column($answer['archived']['chats'], 'id'));
+    }
+
+    #[Test]
     public function theReadOnlyEndpointsGiveUpTheSessionLockAndTheOthersKeepIt(): void
     {
         $projects = $this->createStub(ProjectRepositoryInterface::class);
         $assignment = $this->createStub(ConversationAssignmentInterface::class);
 
-        $this->session->expects(self::exactly(2))->method('writeClose');
+        $this->session->expects(self::exactly(3))->method('writeClose');
         (new Index(...$this->arguments(), ...[$projects, new Presenter()]))->execute();
         (new Conversations(...$this->arguments(), ...[$assignment, $projects, new Presenter()]))->execute();
+        (new Rail(...$this->arguments(), ...[$assignment, $projects, new Presenter()]))->execute();
 
         // An endpoint that writes does not close it (and none closes it for a request that is refused)
         $writer = $this->createMock(ProjectRepositoryInterface::class);

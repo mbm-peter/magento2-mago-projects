@@ -22,7 +22,7 @@ async function boot({selected = {project: 0, chat: 0, view: ''}, projects, chats
         on: (e, fn) => { (listeners[e] = listeners[e] || []).push(fn); }
     };
     w.MAGO_PROJECTS = {
-        urls: {index: '/p/index/key/k/', conversations: '/p/conv/key/k/', assignChat: '/p/assign/key/k/', save: '/p/save/key/k/', archive: '/p/archive/key/k/', archiveChat: '/p/archiveChat/key/k/', renameChat: '/p/renameChat/key/k/'},
+        urls: {rail: '/p/rail/key/k/', assignChat: '/p/assign/key/k/', save: '/p/save/key/k/', archive: '/p/archive/key/k/', archiveChat: '/p/archiveChat/key/k/', renameChat: '/p/renameChat/key/k/'},
         formKey: 'FK', selected, i18n: {}
     };
     w.MAGO_CONFIG = {};
@@ -30,11 +30,11 @@ async function boot({selected = {project: 0, chat: 0, view: ''}, projects, chats
     w.fetch = (url, opts = {}) => {
         calls.push({url, method: opts.method || 'GET', body: opts.body && Object.fromEntries(opts.body.entries())});
         let data;
-        if (url.startsWith('/p/index')) data = {projects: /archived=1/.test(url) ? (archivedProjects || []) : projects};
-        else if (url.startsWith('/p/conv') && /archived=1/.test(url)) data = {conversations: archivedChats || []};
-        else if (url.startsWith('/p/conv')) {
-            const m = /project_id=(\d+)/.exec(url);
-            data = {conversations: chatsByProject[m ? m[1] : 'none']};
+        if (url.startsWith('/p/rail')) {
+            data = projects === null ? {error: 'boom'} : {
+                groups: projects.map((p) => ({project: p, chats: chatsByProject[p.id] || []})).concat([{project: null, chats: chatsByProject.none}]),
+                archived: {projects: archivedProjects || [], chats: archivedChats || []}
+            };
         } else data = {success: true};
         return Promise.resolve({json: () => Promise.resolve(data)});
     };
@@ -59,8 +59,7 @@ async function boot({selected = {project: 0, chat: 0, view: ''}, projects, chats
     const chats = {none: [{id: 11, title: 'Loose chat', project_id: null}], 3: [{id: 12, title: 'In project', project_id: 3}]};
 
     let s = await boot({projects, chatsByProject: chats});
-    check('projects, chats and the archive are requested', s.calls.filter((c) => c.url.startsWith('/p/index')).length === 2 && s.calls.filter((c) => c.url.startsWith('/p/conv')).length === 3, JSON.stringify(s.calls.map((c) => c.url)));
-    check('the project query uses ? after the key url', s.calls.some((c) => c.url === '/p/conv/key/k/?project_id=3'));
+    check('the whole rail is one request, because each request waits on the session lock', s.calls.length === 1 && s.calls[0].url === '/p/rail/key/k/', JSON.stringify(s.calls.map((c) => c.url)));
     check('the rail starts as the list of projects, then No project', /Spring.*No project/.test(s.text()) && !s.text().includes('In project') && !s.text().includes('Loose chat'), s.text());
     check('a project name is text, never markup', s.w.document.querySelectorAll('#mago-ws-rail-list b').length === 0 && s.text().includes('Spring <b>sale</b>'));
 
@@ -81,7 +80,7 @@ async function boot({selected = {project: 0, chat: 0, view: ''}, projects, chats
     await tick(40);
     const post = s.calls.find((c) => c.method === 'POST');
     check('a new chat is assigned to the selected project', post && post.url === '/p/assign/key/k/' && post.body.conversation_id === '99' && post.body.project_id === '3' && post.body.form_key === 'FK', JSON.stringify(post));
-    check('the rail is reloaded afterwards', s.calls.some((c) => c.url.startsWith('/p/index')));
+    check('the rail is reloaded afterwards', s.calls.some((c) => c.url.startsWith('/p/rail')));
 
     // a chat the rail already knows is not moved again
     s.calls.length = 0;

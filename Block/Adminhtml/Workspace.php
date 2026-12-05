@@ -17,6 +17,7 @@ use Magento\Framework\Serialize\Serializer\Json;
 class Workspace extends Template
 {
     private const ENDPOINTS = [
+        'rail' => 'projects/rail',
         'index' => 'projects/index',
         'conversations' => 'projects/conversations',
         'save' => 'projects/save',
