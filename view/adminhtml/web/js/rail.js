@@ -78,6 +78,7 @@ define([], function () {
         // Line icons on a 16px grid, drawn in the text colour
         var ICONS = {
             plus: '<path d="M8 3.5v9M3.5 8h9"/>',
+            back: '<path d="M10 3.5L5.5 8l4.5 4.5"/>',
             edit: '<path d="M10.5 3.5l2 2M3 13l.5-2.5 7-7 2 2-7 7L3 13z"/>',
             more: '<circle cx="3.5" cy="8" r="1" fill="currentColor"/><circle cx="8" cy="8" r="1" fill="currentColor"/><circle cx="12.5" cy="8" r="1" fill="currentColor"/>'
         };
@@ -246,21 +247,158 @@ define([], function () {
             }
         }
 
+        /*
+         * Browsing: the rail shows either the list of projects, or the chats of one project (or of no
+         * project). `view` is null (the list), a project id, or 'none'. It follows the workspace when it
+         * selects another project (a chat opened, a chat started in a project), and the back link
+         * returns to the list.
+         */
+        var view = null;
+        var seenProject;
+        var firstDraw = true;
+
+        function resolveView(model) {
+            if (model.selectedProjectId !== seenProject) {
+                seenProject = model.selectedProjectId;
+                if (seenProject) view = seenProject;
+            }
+            if (firstDraw) {
+                firstDraw = false;
+                if (view === null && model.selectedChatId && !model.selectedProjectId) {
+                    var inNone = model.groups.some(function (g) {
+                        return !g.project && g.chats.some(function (c) { return c.id === model.selectedChatId; });
+                    });
+                    if (inNone) view = 'none';
+                }
+            }
+            // A project that is gone (archived, deleted) has no view any more
+            if (typeof view === 'number' && !model.groups.some(function (g) { return g.project && g.project.id === view; })) {
+                view = null;
+            }
+        }
+
+        function show(next, model) {
+            view = next;
+            draw(model);
+        }
+
+        // The list of projects: one row each, then the chats that are in no project, then the archive
+        function drawProjectList(model) {
+            model.groups.filter(function (g) { return g.project; }).forEach(function (group) {
+                var project = group.project;
+                var wrap = el('section', 'mago-ws-group is-project');
+                var head = el('div', 'mago-ws-group-head');
+                var title = el('button', 'mago-ws-group-title');
+                title.type = 'button';
+                title.appendChild(el('span', 'mago-ws-group-name', project.name));
+                title.appendChild(el('span', 'mago-ws-group-count', String(group.chats.length)));
+                title.addEventListener('click', function () {
+                    show(project.id, model);
+                    hooks.onOpenProject(project);
+                });
+                head.appendChild(title);
+                head.appendChild(iconButton('mago-ws-group-add', 'plus', t('New chat in this project'), function () {
+                    show(project.id, model);
+                    hooks.onNewChat(project.id);
+                }));
+                head.appendChild(iconButton('mago-ws-group-edit', 'edit', t('Edit project'), function () {
+                    hooks.onEditProject(project, false);
+                }));
+                wrap.appendChild(head);
+                list.appendChild(wrap);
+            });
+
+            var none = model.groups.filter(function (g) { return !g.project; })[0];
+            if (none) {
+                var noneWrap = el('section', 'mago-ws-group is-none');
+                var noneTitle = el('button', 'mago-ws-group-title');
+                noneTitle.type = 'button';
+                noneTitle.appendChild(el('span', 'mago-ws-group-name', t('No project')));
+                noneTitle.appendChild(el('span', 'mago-ws-group-count', String(none.chats.length)));
+                noneTitle.addEventListener('click', function () { show('none', model); });
+                var noneHead = el('div', 'mago-ws-group-head');
+                noneHead.appendChild(noneTitle);
+                noneWrap.appendChild(noneHead);
+                list.appendChild(noneWrap);
+            }
+
+            var archive = renderArchive(model);
+            if (archive) {
+                archive.classList.add('is-archive');
+                list.appendChild(archive);
+            }
+        }
+
+        // One project (or no project) with its chats, under a back link to the list
+        function drawChatsOf(group, model) {
+            var project = group.project;
+            var projectId = project ? project.id : null;
+
+            var back = el('button', 'mago-ws-back-link');
+            back.type = 'button';
+            back.appendChild(icon('back'));
+            back.appendChild(el('span', '', t('Projects')));
+            back.addEventListener('click', function () { show(null, model); });
+            list.appendChild(back);
+
+            var wrap = el('section', 'mago-ws-group is-open-project');
+            var head = el('div', 'mago-ws-group-head');
+            var title = el('button', 'mago-ws-group-title');
+            title.type = 'button';
+            title.appendChild(el('span', 'mago-ws-group-name', project ? project.name : t('No project')));
+            title.appendChild(el('span', 'mago-ws-group-count', String(group.chats.length)));
+            if (project && project.id === model.overviewProjectId) title.classList.add('is-selected');
+            title.addEventListener('click', function () {
+                if (project) hooks.onOpenProject(project);
+            });
+            head.appendChild(title);
+            head.appendChild(iconButton('mago-ws-group-add', 'plus', t('New chat in this project'), function () {
+                hooks.onNewChat(projectId);
+            }));
+            if (project) {
+                head.appendChild(iconButton('mago-ws-group-edit', 'edit', t('Edit project'), function () {
+                    hooks.onEditProject(project, false);
+                }));
+            }
+            wrap.appendChild(head);
+
+            var items = el('ul', 'mago-ws-chats');
+            if (group.chats.length === 0) items.appendChild(el('li', 'mago-ws-empty', t('No chats yet')));
+            group.chats.forEach(function (chat) { items.appendChild(chatRow(chat, model, projectId, false)); });
+            wrap.appendChild(items);
+            list.appendChild(wrap);
+        }
+
         function draw(model) {
             list.textContent = '';
             if (model.error) {
                 list.appendChild(el('div', 'mago-ws-error', model.error));
             }
             var q = query();
+            var rail = list.parentNode;
             if (q) {
+                // A search looks across everything: projects with their matching chats, all unfolded
+                rail.classList.remove('is-project-view');
                 model = narrow(model, q);
                 var found = model.groups.length + model.archived.projects.length + model.archived.chats.length;
                 if (found === 0) {
                     list.appendChild(el('div', 'mago-ws-empty', t('Nothing matches your search')));
                     return;
                 }
+                drawGroups(model);
+                return;
             }
-            drawGroups(model);
+            resolveView(model);
+            var current = null;
+            model.groups.forEach(function (g) {
+                if (view === 'none' ? !g.project : (g.project && g.project.id === view)) current = g;
+            });
+            rail.classList.toggle('is-project-view', !!current);
+            if (current) {
+                drawChatsOf(current, model);
+            } else {
+                drawProjectList(model);
+            }
         }
 
         if (searchInput) {

@@ -875,3 +875,86 @@ body.mago-workspace-page .page-header {
     text-underline-offset: 3px;
 }
 
+/* ===== Rail drill-down: the list of projects, or one project's chats ===== */
+.mago-ws-rail.is-project-view .mago-ws-section-head {
+    display: none;
+}
+
+.mago-ws-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 12px 0 4px 4px;
+    padding: 4px 8px 4px 4px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--mago-ink-soft, #8a817a);
+    font: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+}
+
+.mago-ws-back-link:hover {
+    color: var(--mago-ink, #1a1a1a);
+    background: rgba(55, 51, 48, 0.05);
+}
+
+/* The open project is a heading above its chats, not a row to fold */
+.mago-ws-group.is-open-project .mago-ws-group-title {
+    padding: 6px 10px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    text-transform: none;
+    color: var(--mago-ink, #1a1a1a);
+}
+
+.mago-ws-group.is-open-project .mago-ws-group-title::before {
+    content: none;
+}
+
+.mago-ws-group.is-open-project .mago-ws-group-title:hover {
+    background: rgba(55, 51, 48, 0.05);
+}
+
+.mago-ws-group.is-open-project .mago-ws-group-title.is-selected {
+    background: #fff;
+    border-color: var(--mago-hairline, #e6e2dd);
+    box-shadow: 0 1px 2px rgba(70, 40, 20, 0.04), 0 14px 34px -16px rgba(70, 40, 20, 0.14);
+}
+
+.mago-ws-group.is-open-project .mago-ws-chats {
+    margin: 8px 0 0;
+    padding: 0;
+    border: 0;
+    display: grid;
+    gap: 1px;
+}
+
+/* A project row in the list: no chevron, it opens the project */
+.mago-ws-group.is-project .mago-ws-group-title::before,
+.mago-ws-group.is-none .mago-ws-group-title::before {
+    content: none;
+}
+
+.mago-ws-group.is-none {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--mago-hairline, #e6e2dd);
+}
+
+.mago-ws-group.is-none .mago-ws-group-title {
+    padding: 8px 10px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--mago-ink-soft, #6b645d);
+}
+
+.mago-ws-group.is-none .mago-ws-group-title:hover {
+    background: rgba(55, 51, 48, 0.05);
+    color: var(--mago-ink, #1a1a1a);
+}

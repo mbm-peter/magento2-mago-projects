@@ -61,10 +61,12 @@ async function boot({selected = {project: 0, chat: 0, view: ''}, projects, chats
     let s = await boot({projects, chatsByProject: chats});
     check('projects, chats and the archive are requested', s.calls.filter((c) => c.url.startsWith('/p/index')).length === 2 && s.calls.filter((c) => c.url.startsWith('/p/conv')).length === 3, JSON.stringify(s.calls.map((c) => c.url)));
     check('the project query uses ? after the key url', s.calls.some((c) => c.url === '/p/conv/key/k/?project_id=3'));
-    check('projects first, the chats in no project last', /Spring.*In project.*No project.*Loose chat/.test(s.text()), s.text());
+    check('the rail starts as the list of projects, then No project', /Spring.*No project/.test(s.text()) && !s.text().includes('In project') && !s.text().includes('Loose chat'), s.text());
     check('a project name is text, never markup', s.w.document.querySelectorAll('#mago-ws-rail-list b').length === 0 && s.text().includes('Spring <b>sale</b>'));
 
     check('with no chat selected the welcome state is asked for', s.greets.length === 1);
+    s.w.document.querySelector('.mago-ws-group-title').click();
+    check('selecting a project shows its chats and a way back', /In project/.test(s.text()) && !!s.w.document.querySelector('.mago-ws-back-link') && !s.text().includes('Loose chat'), s.text());
     s.w.document.querySelector('[data-chat="12"]').click();
     check('opening a chat loads it into the chat', JSON.stringify(s.chatCalls) === '[["load",12,"In project"]]', JSON.stringify(s.chatCalls));
     check('the address follows the selection', s.w.location.search === '?project=3&chat=12', s.w.location.search);
@@ -94,15 +96,12 @@ async function boot({selected = {project: 0, chat: 0, view: ''}, projects, chats
     await tick(40);
     check('a chat started in no project is not assigned', !s.calls.some((c) => c.method === 'POST'));
 
-    // collapse
+    // drill down and back
+    s.w.document.querySelector('.mago-ws-back-link').click();
+    check('back returns to the list of projects', !s.w.document.querySelector('.mago-ws-back-link') && /Spring.*No project/.test(s.text()) && !s.text().includes('In project'), s.text());
     const none = [...s.w.document.querySelectorAll('.mago-ws-group-title')].find((b) => b.textContent.startsWith('No project'));
     none.click();
-    check('the no-project group collapses', none.getAttribute('aria-expanded') === 'false');
-    const proj = () => s.w.document.querySelector('.mago-ws-group-title');
-    proj().click();
-    check('clicking a project opens it unfolded', proj().getAttribute('aria-expanded') === 'true' && s.w.document.querySelector('.mago-ws-chats').hidden === false);
-    proj().click();
-    check('clicking the open project folds it', proj().getAttribute('aria-expanded') === 'false');
+    check('No project shows the chats that are in no project', /Loose chat/.test(s.text()) && !s.text().includes('In project'), s.text());
 
     // landing on ?chat=12 loads it with its project
     s = await boot({selected: {project: 0, chat: 12}, projects, chatsByProject: chats});
@@ -121,6 +120,8 @@ async function boot({selected = {project: 0, chat: 0, view: ''}, projects, chats
     const fill = (name, value) => { a.w.document.querySelector('.mago-ws-dialog [name="' + name + '"]').value = value; };
     const btn = (label) => [...a.w.document.querySelectorAll('.mago-ws-dialog .mago-ws-btn')].find((b) => b.textContent === label);
     const posts = () => a.calls.filter((c) => c.method === 'POST');
+    const goList = () => { const back = a.w.document.querySelector('.mago-ws-back-link'); if (back) back.click(); };
+    const goTo = (name) => { goList(); [...a.w.document.querySelectorAll('.mago-ws-group-title')].find((x) => x.textContent.startsWith(name)).click(); };
     check('an archived section lists archived projects and chats', /Archived.*Old project.*Old chat/.test(a.text()), a.text());
 
     a.w.document.getElementById('mago-ws-new-project').click();
@@ -142,6 +143,7 @@ async function boot({selected = {project: 0, chat: 0, view: ''}, projects, chats
     check('Archive project posts the id', arch && arch.body.project_id === '3' && !('archived' in arch.body), JSON.stringify(arch));
 
     a.calls.length = 0;
+    goTo('No project');
     a.w.document.querySelector('[data-chat="11"]').parentElement.querySelector('.mago-ws-row-menu').click();
     fill('project', '3');
     btn('Save').click();
@@ -150,6 +152,7 @@ async function boot({selected = {project: 0, chat: 0, view: ''}, projects, chats
     check('Save posts the chat and the project', moved && moved.body.conversation_id === '11' && moved.body.project_id === '3', JSON.stringify(moved));
 
     a.calls.length = 0;
+    goTo('Spring');
     a.w.document.querySelector('[data-chat="12"]').parentElement.querySelector('.mago-ws-row-menu').click();
     fill('project', '');
     btn('Save').click();
@@ -159,6 +162,7 @@ async function boot({selected = {project: 0, chat: 0, view: ''}, projects, chats
 
 
     a.calls.length = 0;
+    goTo('No project');
     a.w.document.querySelector('[data-chat="11"]').parentElement.querySelector('.mago-ws-row-menu').click();
     check('the chat dialog has the current title', a.w.document.querySelector('.mago-ws-dialog [name="title"]').value !== '');
     fill('title', '  Spring VAT question ');
@@ -169,12 +173,14 @@ async function boot({selected = {project: 0, chat: 0, view: ''}, projects, chats
     check('a title change alone does not move the chat', !posts().some((c) => c.url === '/p/assign/key/k/'));
 
     a.calls.length = 0;
+    goTo('No project');
     a.w.document.querySelector('[data-chat="11"]').parentElement.querySelector('.mago-ws-row-menu').click();
     btn('Save').click();
     await tick(40);
     check('Save with nothing changed posts nothing', posts().length === 0, JSON.stringify(posts()));
 
     a.calls.length = 0;
+    goList();
     a.w.document.querySelector('[data-chat="40"]').parentElement.querySelector('.mago-ws-row-menu').click();
     btn('Restore').click();
     await tick(40);
@@ -247,7 +253,7 @@ async function boot({selected = {project: 0, chat: 0, view: ''}, projects, chats
     const search = doc.getElementById('mago-ws-search');
     const type = (value) => { search.value = value; search.dispatchEvent(new sr.w.Event('input', {bubbles: true})); };
     const visibleChats = () => [...doc.querySelectorAll('.mago-ws-chat[data-chat]')].map((b) => b.dataset.chat).sort().join(',');
-    check('without a search every chat shows (the archived one too, folded)', visibleChats() === '11,12,13,14,40', visibleChats());
+    check('without a search the rail lists projects, with only the archived chat in the DOM (folded)', visibleChats() === '40', visibleChats());
     type('vat');
     check('a search matches titles, case-insensitively, and hides the rest', visibleChats() === '13,40', visibleChats());
     check('a group with no match is not drawn', !sr.text().includes('Catalog cleanup') && !sr.text().includes('Spring sale'));
@@ -257,7 +263,7 @@ async function boot({selected = {project: 0, chat: 0, view: ''}, projects, chats
     type('zzz');
     check('no match says so', sr.text().includes('Nothing matches your search') && visibleChats() === '');
     type('  ');
-    check('a blank search shows everything again', visibleChats() === '11,12,13,14,40');
+    check('a blank search goes back to the list of projects', visibleChats() === '40');
     // folded group opens while searching
     doc.querySelectorAll('.mago-ws-group-title')[0].click();
     sr.w.document.querySelectorAll('.mago-ws-group-title').forEach((b) => { if (b.getAttribute('aria-expanded') === 'true') b.click(); });
