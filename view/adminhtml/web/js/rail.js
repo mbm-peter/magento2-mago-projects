@@ -111,6 +111,19 @@ define([], function () {
             return button;
         }
 
+        // "now", "5m", "2h", a weekday within the last week, else the date. The server stamps are UTC.
+        function shortTime(stamp) {
+            var then = Date.parse(String(stamp || '').replace(' ', 'T') + 'Z');
+            if (isNaN(then)) return '';
+            var minutes = Math.floor((Date.now() - then) / 60000);
+            if (minutes < 1) return t('now');
+            if (minutes < 60) return minutes + 'm';
+            if (minutes < 1440) return Math.floor(minutes / 60) + 'h';
+            var date = new Date(then);
+            if (minutes < 7 * 1440) return date.toLocaleDateString(undefined, {weekday: 'short'});
+            return date.toLocaleDateString(undefined, {day: 'numeric', month: 'short'});
+        }
+
         function heading(key, name, count) {
             var title = el('button', 'mago-ws-group-title');
             title.type = 'button';
@@ -134,6 +147,12 @@ define([], function () {
                 hooks.onOpenChat(chat, projectId);
             });
             item.appendChild(button);
+            var when = shortTime(chat.updated_at);
+            if (when) {
+                var stamp = el('time', 'mago-ws-chat-time', when);
+                stamp.title = chat.updated_at;
+                item.appendChild(stamp);
+            }
             item.appendChild(iconButton('mago-ws-row-menu', 'more', t('Chat options'), function () {
                 hooks.onChatMenu(chat, archived);
             }));
@@ -142,7 +161,7 @@ define([], function () {
         }
 
         function section(key, titleButton, extra, rows, emptyText, onTitle, selected) {
-            var wrap = el('section', 'mago-ws-group');
+            var wrap = el('section', 'mago-ws-group' + (onTitle ? ' is-project' : ''));
             var head = el('div', 'mago-ws-group-head');
             var items = el('ul', 'mago-ws-chats');
             items.hidden = isFolded(key);

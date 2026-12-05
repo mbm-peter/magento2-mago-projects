@@ -10,22 +10,34 @@
 
 <div id="mago-workspace" class="mago-workspace">
     <aside class="mago-ws-rail" aria-label="<?= $escaper->escapeHtmlAttr(__('Projects')) ?>">
-        <div class="mago-ws-rail-head">
-            <a class="mago-ws-back" href="<?= $escaper->escapeUrl($block->getDashboardUrl()) ?>">
-                &larr; <?= $escaper->escapeHtml(__('Back to admin')) ?>
-            </a>
-            <h1 class="mago-ws-title"><?= $escaper->escapeHtml(__('Projects')) ?></h1>
-        </div>
         <button type="button" id="mago-ws-new-chat" class="mago-ws-new-chat">
-            <?= $escaper->escapeHtml(__('New chat')) ?>
+            <svg class="mago-ws-icon" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor"
+                 stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>
+            <span class="mago-ws-new-chat-label"><?= $escaper->escapeHtml(__('New chat')) ?></span>
+            <kbd class="mago-ws-kbd">&#8984;K</kbd>
         </button>
-        <button type="button" id="mago-ws-new-project" class="mago-ws-new-project">
-            <?= $escaper->escapeHtml(__('New project')) ?>
-        </button>
-        <input type="search" id="mago-ws-search" class="mago-ws-search" autocomplete="off"
-               placeholder="<?= $escaper->escapeHtmlAttr(__('Search chats and projects')) ?>"
-               aria-label="<?= $escaper->escapeHtmlAttr(__('Search chats and projects')) ?>">
+        <label class="mago-ws-search-box">
+            <svg class="mago-ws-icon" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor"
+                 stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
+            <input type="search" id="mago-ws-search" class="mago-ws-search" autocomplete="off"
+                   placeholder="<?= $escaper->escapeHtmlAttr(__('Search projects & chats')) ?>"
+                   aria-label="<?= $escaper->escapeHtmlAttr(__('Search projects & chats')) ?>">
+        </label>
+        <div class="mago-ws-section-head">
+            <span class="mago-ws-eyebrow"><?= $escaper->escapeHtml(__('Projects')) ?></span>
+            <button type="button" id="mago-ws-new-project" class="mago-ws-new-project"
+                    title="<?= $escaper->escapeHtmlAttr(__('New project')) ?>"
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('New project')) ?>">
+                <svg class="mago-ws-icon" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor"
+                     stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>
+            </button>
+        </div>
         <nav id="mago-ws-rail-list" class="mago-ws-rail-list" aria-live="polite"></nav>
+        <div class="mago-ws-rail-foot">
+            <a class="mago-ws-back" href="<?= $escaper->escapeUrl($block->getDashboardUrl()) ?>">
+                <?= $escaper->escapeHtml(__('Back to admin')) ?> &#8599;
+            </a>
+        </div>
     </aside>
 
     <main class="mago-ws-main">

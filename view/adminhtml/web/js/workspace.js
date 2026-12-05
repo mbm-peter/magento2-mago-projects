@@ -333,4 +333,11 @@ define([
     document.getElementById('mago-ws-new-project').addEventListener('click', function () {
         editProject(null, false);
     });
+    // The hint on the New chat button: Cmd+K (Ctrl+K elsewhere) starts a chat in no project
+    document.addEventListener('keydown', function (e) {
+        if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            newChat(null);
+        }
+    });
 });
