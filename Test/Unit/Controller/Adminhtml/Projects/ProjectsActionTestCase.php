@@ -8,6 +8,7 @@ namespace MadeByMouses\MagoProjects\Test\Unit\Controller\Adminhtml\Projects;
 
 use Magento\Backend\App\Action\Context;
 use Magento\Backend\Model\Auth;
+use Magento\Backend\Model\Session;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Controller\Result\Json as JsonResult;
 use Magento\Framework\Controller\Result\JsonFactory;
@@ -28,10 +29,14 @@ abstract class ProjectsActionTestCase extends TestCase
 
     protected LoggerInterface $logger;
 
+    /** The admin session: a read-only endpoint closes it, which is what the tests count. */
+    protected Session $session;
+
     protected function setUp(): void
     {
         $this->responses = [];
         $this->logger = $this->createMock(LoggerInterface::class);
+        $this->session = $this->createMock(Session::class);
     }
 
     /**
@@ -55,6 +60,7 @@ abstract class ProjectsActionTestCase extends TestCase
         $context = $this->createStub(Context::class);
         $context->method('getAuth')->willReturn($auth);
         $context->method('getRequest')->willReturn($request);
+        $context->method('getSession')->willReturn($this->session);
 
         $result = $this->createStub(JsonResult::class);
         $result->method('setData')->willReturnCallback(function (array $data) use (&$result) {

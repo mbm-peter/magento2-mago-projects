@@ -31,6 +31,11 @@ class Conversations extends AbstractProjectsAction implements HttpGetActionInter
         parent::__construct($context, $jsonFactory, $logger);
     }
 
+    protected function releasesSessionLock(): bool
+    {
+        return true;
+    }
+
     protected function handle(int $adminUserId): array
     {
         $projectId = $this->intParam('project_id') ?: null;

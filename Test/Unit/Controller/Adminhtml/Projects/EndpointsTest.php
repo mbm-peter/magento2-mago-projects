@@ -111,6 +111,22 @@ final class EndpointsTest extends ProjectsActionTestCase
     }
 
     #[Test]
+    public function theReadOnlyEndpointsGiveUpTheSessionLockAndTheOthersKeepIt(): void
+    {
+        $projects = $this->createStub(ProjectRepositoryInterface::class);
+        $assignment = $this->createStub(ConversationAssignmentInterface::class);
+
+        $this->session->expects(self::exactly(2))->method('writeClose');
+        (new Index(...$this->arguments(), ...[$projects, new Presenter()]))->execute();
+        (new Conversations(...$this->arguments(), ...[$assignment, $projects, new Presenter()]))->execute();
+
+        // An endpoint that writes does not close it (and none closes it for a request that is refused)
+        $writer = $this->createMock(ProjectRepositoryInterface::class);
+        (new Archive(...$this->arguments(['project_id' => '3']), ...[$writer]))->execute();
+        (new Index(...$this->arguments([], null), ...[$projects, new Presenter()]))->execute();
+    }
+
+    #[Test]
     public function saveCreatesWhenThereIsNoProjectId(): void
     {
         $projects = $this->createMock(ProjectRepositoryInterface::class);

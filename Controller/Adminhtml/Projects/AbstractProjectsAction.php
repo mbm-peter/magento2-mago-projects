@@ -40,6 +40,16 @@ abstract class AbstractProjectsAction extends Action
      */
     abstract protected function handle(int $adminUserId): array;
 
+    /**
+     * Whether the endpoint gives up the session lock once the administrator is known. The session is
+     * locked for the whole request, so requests sent together queue behind each other, half a second
+     * apart. Only an endpoint that reads and writes nothing in the session may say yes.
+     */
+    protected function releasesSessionLock(): bool
+    {
+        return false;
+    }
+
     public function execute(): ResultInterface
     {
         $result = $this->jsonFactory->create();
@@ -48,6 +58,11 @@ abstract class AbstractProjectsAction extends Action
         $adminUserId = $user ? (int)$user->getId() : 0;
         if ($adminUserId === 0) {
             return $result->setData(['error' => (string)__('You are not signed in.')]);
+        }
+
+        // Who the admin is has been read; a read-only endpoint does not need the session after this
+        if ($this->releasesSessionLock()) {
+            $this->_session->writeClose();
         }
 
         try {

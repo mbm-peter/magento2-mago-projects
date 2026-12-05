@@ -28,6 +28,11 @@ class Index extends AbstractProjectsAction implements HttpGetActionInterface
         parent::__construct($context, $jsonFactory, $logger);
     }
 
+    protected function releasesSessionLock(): bool
+    {
+        return true;
+    }
+
     protected function handle(int $adminUserId): array
     {
         $rows = $this->projects->getListByOwner($adminUserId, $this->flagParam('archived'));
