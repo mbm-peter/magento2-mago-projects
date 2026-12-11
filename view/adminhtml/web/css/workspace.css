@@ -273,6 +273,9 @@ body.mago-workspace-page .page-header {
     position: relative;
     display: flex;
     align-items: center;
+    /* In the grid of a chat list a row never grows past the column, so a long title is cut with an
+       ellipsis and the time at the right edge stays inside the rail */
+    min-width: 0;
 }
 
 .mago-ws-chat-row .mago-ws-chat {
