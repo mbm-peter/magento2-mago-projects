@@ -301,6 +301,20 @@ async function boot({selected = {project: 0, chat: 0, view: ''}, projects, chats
     check('details follow the chat opened from the rail', inProj.part('chat-title') === 'Another', inProj.part('chat-title'));
     check('a selection event carries project and chat', seen && seen.chatId === 13 && seen.project.id === 3 && seen.chat.title === 'Another', JSON.stringify(seen));
 
+    // tabs talk to the chat through the sidebar's events
+    const side = inProj.b.w.document.getElementById('mago-ws-sidebar');
+    const before = inProj.b.chatCalls.length;
+    side.dispatchEvent(new inProj.b.w.CustomEvent('mago:workspace:ask', {bubbles: true, detail: {text: '   '}}));
+    check('an ask event with no text does nothing', inProj.b.chatCalls.length === before);
+    side.dispatchEvent(new inProj.b.w.CustomEvent('mago:workspace:ask', {bubbles: true, detail: {text: 'Review registration #7'}}));
+    const asked = inProj.b.chatCalls.slice(-2);
+    check('an ask event starts a chat in the selected project and sends the text', asked[0][0] === 'new' && JSON.stringify(asked[1]) === '["ask","Review registration #7"]', JSON.stringify(asked));
+    let turnEnd = null;
+    side.addEventListener('mago:workspace:turn-end', (e) => { turnEnd = e.detail; });
+    inProj.b.listeners['stream-end'][0]({conversationId: 12});
+    await tick(40);
+    check('the sidebar hears when the chat has finished an answer', turnEnd !== null && turnEnd.conversationId === 12, JSON.stringify(turnEnd));
+
     console.log(results.join('\n'));
     process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
 })();

@@ -14,6 +14,10 @@
  * A module's tab script listens for it. Tabs can also be opened with `mago:workspace:open-tab`
  * (detail {tab: <tab id>}) dispatched on the same element.
  *
+ * Also on that element: `mago:workspace:turn-end` (detail {conversationId}) when the chat has finished
+ * an answer, and `mago:workspace:ask` (dispatched BY a tab, detail {text}) which starts a new chat in the
+ * selected project and sends text as its first message.
+ *
  *   select(project, chat)
  */
 define([], function () {
@@ -71,13 +75,18 @@ define([], function () {
             }
         }
 
+        function emit(name, detail) {
+            root.dispatchEvent(new root.ownerDocument.defaultView.CustomEvent(name, {bubbles: true, detail: detail}));
+        }
+
         return {
             select: function (project, chat) {
                 showDetails(project, chat);
-                root.dispatchEvent(new root.ownerDocument.defaultView.CustomEvent('mago:workspace:selection', {
-                    bubbles: true,
-                    detail: {project: project, chat: chat || null, chatId: chat ? chat.id : null}
-                }));
+                emit('mago:workspace:selection', {project: project, chat: chat || null, chatId: chat ? chat.id : null});
+            },
+            // The chat finished a turn: a tab that shows store data may have to read it again
+            turnEnd: function (conversationId) {
+                emit('mago:workspace:turn-end', {conversationId: conversationId || null});
             }
         };
     };

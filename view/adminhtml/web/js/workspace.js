@@ -308,8 +308,20 @@ define([
             })
             : Promise.resolve();
 
-        assigned.then(load);
+        assigned.then(load).then(function () {
+            if (sidebar) sidebar.turnEnd(id);
+        });
     });
+
+    // A sidebar tab can start a chat: in the selected project, with its text as the first message
+    if (sidebarElement) {
+        sidebarElement.addEventListener('mago:workspace:ask', function (event) {
+            var text = event.detail && typeof event.detail.text === 'string' ? event.detail.text.trim() : '';
+            if (text === '') return;
+            newChat(state.selectedProjectId);
+            chat.ask(text);
+        });
+    }
 
     load().then(function () {
         if (state.overviewProjectId) {
