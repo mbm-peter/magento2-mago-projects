@@ -112,6 +112,8 @@ define([
         state.selectedChatId = row.id;
         chat.loadConversation(row.id, row.title);
         sync();
+        // The overview hid the chat until sync(); focus once it is visible again
+        chat.focusInput();
     }
 
     var rail = createRail({
@@ -233,6 +235,7 @@ define([
         state.selectedChatId = null;
         chat.newChat();
         sync();
+        chat.focusInput();
     }
 
     // The address follows the selection, so a reload (or a link) lands on the same chat
@@ -347,6 +350,7 @@ define([
         }
         chat.loadConversation(state.selectedChatId, found ? found.row.title : '');
         sync();
+        chat.focusInput();
     });
 
     document.getElementById('mago-ws-new-chat').addEventListener('click', function () {
