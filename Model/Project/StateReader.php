@@ -100,23 +100,20 @@ class StateReader
      * A project by id, for a chat that is not stored yet. Only one the administrator owns that is not in
      * the archive counts: the id came from the browser, so it proves nothing by itself.
      *
-     * @return array{name: string, instructions: string}|null
+     * @return array{id: int, name: string, instructions: string, addons: list<string>}|null
      */
     public function activeProjectOf(int $projectId, int $adminUserId): ?array
     {
         $connection = $this->resource->getConnection();
         $select = $connection->select()
-            ->from($this->resource->getTableName('mago_project'), ['name', 'instructions'])
+            ->from($this->resource->getTableName('mago_project'), ['entity_id', 'name', 'instructions', 'addons'])
             ->where('entity_id = ?', $projectId)
             ->where('owner_admin_user_id = ?', $adminUserId)
             ->where('archived_at IS NULL');
 
         $row = $connection->fetchRow($select);
-        if (!is_array($row)) {
-            return null;
-        }
 
-        return ['name' => (string)$row['name'], 'instructions' => (string)($row['instructions'] ?? '')];
+        return is_array($row) ? $this->shape($row) : null;
     }
 
     /**
@@ -124,7 +121,7 @@ class StateReader
      * empty string), or null when the chat is in no project. Only a project the administrator owns
      * counts, so a stored project id alone never reaches the prompt.
      *
-     * @return array{name: string, instructions: string}|null
+     * @return array{id: int, name: string, instructions: string, addons: list<string>}|null
      */
     public function projectOf(int $conversationId, int $adminUserId): ?array
     {
@@ -134,16 +131,29 @@ class StateReader
             ->join(
                 ['p' => $this->resource->getTableName('mago_project')],
                 'p.entity_id = s.project_id',
-                ['name', 'instructions']
+                ['entity_id', 'name', 'instructions', 'addons']
             )
             ->where('s.conversation_id = ?', $conversationId)
             ->where('p.owner_admin_user_id = ?', $adminUserId);
 
         $row = $connection->fetchRow($select);
-        if (!is_array($row)) {
-            return null;
-        }
 
-        return ['name' => (string)$row['name'], 'instructions' => (string)($row['instructions'] ?? '')];
+        return is_array($row) ? $this->shape($row) : null;
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @return array{id: int, name: string, instructions: string, addons: list<string>}
+     */
+    private function shape(array $row): array
+    {
+        $addons = json_decode((string)($row['addons'] ?? ''), true);
+
+        return [
+            'id' => (int)$row['entity_id'],
+            'name' => (string)$row['name'],
+            'instructions' => (string)($row['instructions'] ?? ''),
+            'addons' => is_array($addons) ? array_values(array_filter($addons, 'is_string')) : [],
+        ];
     }
 }

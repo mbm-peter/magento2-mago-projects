@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace MadeByMouses\MagoProjects\Test\Unit\Model\Prompt;
 
 use MadeByMouses\MagoProjects\Model\Feature;
+use MadeByMouses\MagoProjects\Model\Project\CurrentProject;
 use MadeByMouses\MagoProjects\Model\Project\StateReader;
 use MadeByMouses\MagoProjects\Model\Prompt\ProjectContext;
 use MagoAssistant\Mago\Api\Ai\PromptRequestContextInterface;
@@ -34,7 +35,7 @@ class ProjectContextTest extends TestCase
             static fn (string $namespace): array => $namespace === 'projects' ? $context : []
         );
 
-        return new ProjectContext($feature, $state, $requestContext);
+        return new ProjectContext($feature, new CurrentProject($state, $requestContext));
     }
 
     #[Test]
