@@ -17,8 +17,9 @@ define([
     'MadeByMouses_MagoProjects/js/rail',
     'MadeByMouses_MagoProjects/js/dialog',
     'MadeByMouses_MagoProjects/js/overview',
-    'MadeByMouses_MagoProjects/js/sidebar'
-], function (createChat, createRail, dialog, createOverview, createSidebar) {
+    'MadeByMouses_MagoProjects/js/sidebar',
+    'MadeByMouses_MagoProjects/js/welcome'
+], function (createChat, createRail, dialog, createOverview, createSidebar, createWelcome) {
     'use strict';
 
     var config = window.MAGO_PROJECTS;
@@ -90,6 +91,13 @@ define([
     var allProjectsLink = document.getElementById('mago-ws-all-projects');
     var sidebarElement = document.getElementById('mago-ws-sidebar');
     var sidebar = sidebarElement ? createSidebar({root: sidebarElement, t: t}) : null;
+    // The welcome of an empty chat is the selected project's own when it has one
+    var welcome = createWelcome({
+        root: chatElement,
+        onAsk: function (question) {
+            chat.ask(question);
+        }
+    });
     var overview = createOverview({
         root: document.getElementById('mago-ws-overview'),
         t: t,
@@ -167,6 +175,12 @@ define([
             {name: 'instructions', label: t('Instructions for Mago in this project'), type: 'textarea',
                 value: project ? project.instructions : ''}
         ];
+        // What a new chat in this project greets with; a part left empty keeps Mago's own
+        var own = (project && project.welcome) || {title: '', text: '', starters: []};
+        fields.push({name: 'welcome_title', label: t('Welcome title'), value: own.title});
+        fields.push({name: 'welcome_text', label: t('Welcome text'), type: 'textarea', rows: 3, value: own.text});
+        fields.push({name: 'welcome_starters', label: t('Starter questions, one per line'), type: 'textarea',
+            rows: 4, value: (own.starters || []).join('\n')});
         // Only when a module has registered add-ons: which of them this project uses
         if (!archived && (config.addons || []).length) {
             fields.push({name: 'addons', label: t('Add-ons'), type: 'checkboxes',
@@ -177,7 +191,8 @@ define([
             label: t('Save'), kind: 'primary',
             run: function (values) {
                 var params = {project_id: project ? project.id : null, name: values.name,
-                    instructions: values.instructions};
+                    instructions: values.instructions, welcome_title: values.welcome_title,
+                    welcome_text: values.welcome_text, welcome_starters: values.welcome_starters};
                 // Left out when the dialog had no add-ons, so a save never switches them off by accident
                 if (values.addons !== undefined) params.addons = values.addons.join(',');
                 return post('save', params).then(load);
@@ -295,6 +310,11 @@ define([
         chatElement.hidden = !!overviewGroup || showAll;
         if (allProjectsLink) allProjectsLink.classList.toggle('is-selected', showAll);
         rail.render(state);
+        var welcomeOf = null;
+        state.groups.forEach(function (g) {
+            if (g.project && g.project.id === state.selectedProjectId) welcomeOf = g.project.welcome || null;
+        });
+        welcome.apply(welcomeOf);
         if (sidebar) {
             var selected = null;
             var selectedChat = null;

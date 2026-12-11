@@ -14,7 +14,7 @@ class Presenter
 {
     /**
      * @param array<string, mixed> $row a row of mago_project, with chat_count when it was listed
-     * @return array{id: int, name: string, instructions: string, addons: list<string>, archived: bool, chat_count: int, updated_at: string}
+     * @return array{id: int, name: string, instructions: string, addons: list<string>, welcome: array{title: string, text: string, starters: list<string>}, archived: bool, chat_count: int, updated_at: string}
      */
     public function project(array $row): array
     {
@@ -25,9 +25,27 @@ class Presenter
             'name' => (string)$row['name'],
             'instructions' => (string)($row['instructions'] ?? ''),
             'addons' => is_array($addons) ? array_values(array_filter($addons, 'is_string')) : [],
+            'welcome' => $this->welcome($row['welcome'] ?? null),
             'archived' => ($row['archived_at'] ?? null) !== null,
             'chat_count' => (int)($row['chat_count'] ?? 0),
             'updated_at' => (string)($row['updated_at'] ?? ''),
+        ];
+    }
+
+    /**
+     * @param mixed $stored the welcome column: JSON, or null when the project has none
+     * @return array{title: string, text: string, starters: list<string>}
+     */
+    private function welcome(mixed $stored): array
+    {
+        $welcome = is_string($stored) ? json_decode($stored, true) : null;
+        $welcome = is_array($welcome) ? $welcome : [];
+        $starters = $welcome['starters'] ?? [];
+
+        return [
+            'title' => (string)($welcome['title'] ?? ''),
+            'text' => (string)($welcome['text'] ?? ''),
+            'starters' => is_array($starters) ? array_values(array_filter($starters, 'is_string')) : [],
         ];
     }
 

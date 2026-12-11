@@ -53,7 +53,8 @@ final class EndpointsTest extends ProjectsActionTestCase
 
         self::assertSame([[
             'projects' => [[
-                'id' => 3, 'name' => 'Spring sale', 'instructions' => '', 'addons' => [], 'archived' => false,
+                'id' => 3, 'name' => 'Spring sale', 'instructions' => '', 'addons' => [],
+                'welcome' => ['title' => '', 'text' => '', 'starters' => []], 'archived' => false,
                 'chat_count' => 2, 'updated_at' => '2026-01-01 00:00:00',
             ]],
         ]], $this->responses);
@@ -201,6 +202,31 @@ final class EndpointsTest extends ProjectsActionTestCase
         }
 
         self::assertSame([['b2b', 'seo'], [], null], $seen);
+    }
+
+    #[Test]
+    public function saveHandsTheWelcomeOverAndLeavesItAloneWhenNoneIsSent(): void
+    {
+        $seen = [];
+        $projects = $this->createMock(ProjectRepositoryInterface::class);
+        $projects->method('update')->willReturnCallback(
+            function (int $id, int $admin, string $name, ?string $instructions, ?array $addons = null, ?array $welcome = null) use (&$seen): void {
+                $seen[] = $welcome;
+            }
+        );
+        $projects->method('getByIdForOwner')->willReturn(self::ROW);
+
+        $sent = ['welcome_title' => 'Spring', 'welcome_text' => 'Hello', 'welcome_starters' => "One\nTwo"];
+        foreach ([$sent, ['welcome_title' => ''], []] as $welcome) {
+            $params = ['project_id' => '3', 'name' => 'New'] + $welcome;
+            (new Save(...$this->arguments($params), ...[$projects, new Presenter()]))->execute();
+        }
+
+        self::assertSame([
+            ['title' => 'Spring', 'text' => 'Hello', 'starters' => "One\nTwo"],
+            ['title' => '', 'text' => '', 'starters' => ''],
+            null,
+        ], $seen);
     }
 
     #[Test]

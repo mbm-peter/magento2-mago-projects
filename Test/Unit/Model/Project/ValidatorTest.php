@@ -85,6 +85,55 @@ class ValidatorTest extends TestCase
     }
 
     #[Test]
+    public function aWelcomeWithNothingInItMeansNone(): void
+    {
+        self::assertNull((new Validator())->welcome([]));
+        self::assertNull((new Validator())->welcome(['title' => ' ', 'text' => '', 'starters' => " \n \n"]));
+    }
+
+    #[Test]
+    public function aWelcomeIsTrimmedAndTheStartersComeOnePerLine(): void
+    {
+        self::assertSame(
+            ['title' => 'Spring', 'text' => '', 'starters' => ['Set the price', 'List the red gears']],
+            (new Validator())->welcome([
+                'title' => ' Spring ', 'starters' => " Set the price \r\n\n List the red gears\n",
+            ])
+        );
+    }
+
+    #[Test]
+    public function aWelcomeTakesStartersAsAListToo(): void
+    {
+        self::assertSame(['a', 'b'], (new Validator())->welcome(['starters' => ['a', ' ', 'b']])['starters']);
+    }
+
+    #[Test]
+    public function tooManyStartersAreRefused(): void
+    {
+        $this->expectException(LocalizedException::class);
+
+        (new Validator())->welcome(['starters' => array_fill(0, Validator::MAX_STARTERS + 1, 'x')]);
+    }
+
+    #[Test]
+    public function aTooLongStarterTitleOrTextIsRefused(): void
+    {
+        foreach ([
+            ['starters' => [str_repeat('a', Validator::MAX_STARTER_LENGTH + 1)]],
+            ['title' => str_repeat('a', Validator::MAX_WELCOME_TITLE_LENGTH + 1)],
+            ['text' => str_repeat('a', Validator::MAX_WELCOME_TEXT_LENGTH + 1)],
+        ] as $welcome) {
+            try {
+                (new Validator())->welcome($welcome);
+                self::fail('A welcome that is too long was accepted');
+            } catch (LocalizedException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    #[Test]
     public function tooLongInstructionsAreRefused(): void
     {
         $this->expectException(LocalizedException::class);

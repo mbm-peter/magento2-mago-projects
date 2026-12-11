@@ -8,7 +8,8 @@
             "archived_at": true,
             "created_at": true,
             "updated_at": true,
-            "addons": true
+            "addons": true,
+            "welcome": true
         },
         "index": {
             "MAGO_PROJECT_OWNER_ADMIN_USER_ID": true

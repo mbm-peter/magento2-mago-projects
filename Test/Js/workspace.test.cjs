@@ -8,7 +8,7 @@ const check = (n, ok, x) => results.push((ok ? 'PASS ' : 'FAIL ') + n + (ok || !
 const tick = (ms = 15) => new Promise((r) => setTimeout(r, ms));
 
 async function boot({selected = {project: 0, chat: 0, view: 'chat'}, addons = [], projects, chatsByProject, archivedProjects, archivedChats}) {
-    const dom = new JSDOM('<!doctype html><body><div id="mago-workspace"><button id="mago-ws-new-chat"></button><button id="mago-ws-all-projects"></button><button id="mago-ws-new-project"></button><input id="mago-ws-search"><nav id="mago-ws-rail-list"></nav><section id="mago-ws-overview" hidden></section><div id="mago-chat"></div><aside id="mago-ws-sidebar"><button class="mago-ws-tab is-active" data-tab="details"></button><button class="mago-ws-tab" data-tab="b2b" data-addon="b2b_onboarding" hidden></button><div class="mago-ws-tabpanel" data-tab="details"></div><div class="mago-ws-tabpanel" data-tab="b2b" data-addon="b2b_onboarding" hidden></div><p data-details="empty"></p><dl data-details="chat" hidden><dd data-details="chat-title"></dd><dd data-details="chat-updated"></dd></dl><dl data-details="project" hidden><dd data-details="name"></dd><dd data-details="chats"></dd><dd data-details="instructions"></dd></dl></aside></div></body>',
+    const dom = new JSDOM('<!doctype html><body><div id="mago-workspace"><button id="mago-ws-new-chat"></button><button id="mago-ws-all-projects"></button><button id="mago-ws-new-project"></button><input id="mago-ws-search"><nav id="mago-ws-rail-list"></nav><section id="mago-ws-overview" hidden></section><div id="mago-chat"><div id="mago-welcome"><h2 class="mago-welcome-title">Hi Admin</h2><p class="mago-welcome-text">Core text</p><div class="mago-starters"><button class="mago-starter" data-question="Core question">Core question</button></div></div></div><aside id="mago-ws-sidebar"><button class="mago-ws-tab is-active" data-tab="details"></button><button class="mago-ws-tab" data-tab="b2b" data-addon="b2b_onboarding" hidden></button><div class="mago-ws-tabpanel" data-tab="details"></div><div class="mago-ws-tabpanel" data-tab="b2b" data-addon="b2b_onboarding" hidden></div><p data-details="empty"></p><dl data-details="chat" hidden><dd data-details="chat-title"></dd><dd data-details="chat-updated"></dd></dl><dl data-details="project" hidden><dd data-details="name"></dd><dd data-details="chats"></dd><dd data-details="instructions"></dd></dl></aside></div></body>',
         {url: 'http://magento2.test/admin/mago_projects/workspace/index/key/k/', pretendToBeVisual: true});
     const w = dom.window;
     const calls = [];
@@ -375,6 +375,39 @@ async function boot({selected = {project: 0, chat: 0, view: 'chat'}, addons = []
     check('a link to a chat still opens the chat', linked.w.document.getElementById('mago-ws-overview').hidden === true && JSON.stringify(linked.chatCalls) === '[["load",12,"Old chat"]]', JSON.stringify(linked.chatCalls));
     const empty = await boot({selected: {project: 0, chat: 0, view: ''}, projects: [], chatsByProject: {none: []}});
     check('with no projects the overview says so', empty.w.document.querySelector('#mago-ws-overview .mago-ov-none') !== null && empty.w.document.querySelectorAll('.mago-ov-project').length === 0);
+
+    // the welcome state of a project
+    const welcomeProjects = [
+        {id: 3, name: 'Spring', instructions: '', welcome: {title: 'Spring <b>sale</b>', text: 'Prices in this project', starters: ['Set the price of GRD-001', 'List the red gears']}},
+        {id: 4, name: 'Plain', instructions: '', welcome: {title: '', text: '', starters: []}}
+    ];
+    const wb = await boot({selected: {project: 3, chat: 0, view: 'chat'}, projects: welcomeProjects, chatsByProject: {none: [], 3: [], 4: []}});
+    const wdoc = wb.w.document;
+    const wtitle = () => wdoc.querySelector('.mago-welcome-title').textContent;
+    const starterTexts = () => [...wdoc.querySelectorAll('.mago-starter')].map((b) => b.textContent);
+    check('a project with a welcome shows its title as text and its text', wtitle() === 'Spring <b>sale</b>' && wdoc.querySelectorAll('#mago-welcome b').length === 0 && wdoc.querySelector('.mago-welcome-text').textContent === 'Prices in this project', wtitle());
+    check('and its own starter questions instead of the core ones', starterTexts().join('|') === 'Set the price of GRD-001|List the red gears', starterTexts().join('|'));
+    wdoc.querySelectorAll('.mago-starter')[1].click();
+    check('a starter sends its question as a message', JSON.stringify(wb.chatCalls.slice(-1)) === '[["ask","List the red gears"]]', JSON.stringify(wb.chatCalls));
+    wdoc.getElementById('mago-ws-all-projects').click();
+    wdoc.querySelector('.mago-ov-project[data-project="4"]').click();
+    [...wdoc.querySelectorAll('.mago-ws-btn')].find((b) => b.textContent === 'New chat in this project').click();
+    check('a project with an empty welcome gets core\'s back', wtitle() === 'Hi Admin' && wdoc.querySelector('.mago-welcome-text').textContent === 'Core text' && starterTexts().join('|') === 'Core question', wtitle() + ' / ' + starterTexts().join('|'));
+    wdoc.getElementById('mago-ws-new-chat').click();
+    check('a chat in no project has core\'s welcome', wtitle() === 'Hi Admin' && starterTexts().join('|') === 'Core question');
+    wdoc.getElementById('mago-ws-all-projects').click();
+    wdoc.querySelector('.mago-ws-group-title').click();
+    wdoc.querySelector('.mago-ws-group-add').click();
+    check('a new chat in the project with a welcome shows it again', wtitle() === 'Spring <b>sale</b>' && starterTexts().length === 2);
+    // the edit dialog carries the welcome and saves it
+    wdoc.querySelector('.mago-ws-group-edit').click();
+    const dlgf = (n) => wdoc.querySelector('.mago-ws-dialog [name="' + n + '"]');
+    check('the edit dialog holds the welcome', dlgf('welcome_title').value === 'Spring <b>sale</b>' && dlgf('welcome_starters').value === 'Set the price of GRD-001\nList the red gears');
+    dlgf('welcome_starters').value = 'Only one';
+    [...wdoc.querySelectorAll('.mago-ws-dialog .mago-ws-btn')].find((b) => b.textContent === 'Save').click();
+    await tick(40);
+    const welcomeSave = wb.calls.find((c) => c.method === 'POST' && c.url.startsWith('/p/save'));
+    check('saving sends the welcome', welcomeSave && welcomeSave.body.welcome_title === 'Spring <b>sale</b>' && welcomeSave.body.welcome_starters === 'Only one' && welcomeSave.body.welcome_text === 'Prices in this project', JSON.stringify(welcomeSave));
 
     console.log(results.join('\n'));
     process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);

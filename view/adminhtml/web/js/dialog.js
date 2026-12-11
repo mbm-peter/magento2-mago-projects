@@ -7,7 +7,7 @@
  *
  *   open({
  *       title: string,
- *       fields: [{name, label, type: 'text'|'textarea'|'select'|'checkboxes', value, options: [{value, label}], required}],
+ *       fields: [{name, label, type: 'text'|'textarea'|'select'|'checkboxes', value, options: [{value, label}], required, rows (textarea)}],
  *           a 'checkboxes' field's value is the list of ticked option values, in and out
  *       actions: [{label, kind: 'primary'|'danger'|'plain', run(values) -> Promise|void, close: bool}],
  *       cancelLabel: string
@@ -60,7 +60,7 @@ define([], function () {
             var input;
             if (field.type === 'textarea') {
                 input = el('textarea');
-                input.rows = 6;
+                input.rows = field.rows || 6;
             } else if (field.type === 'select') {
                 input = el('select');
                 (field.options || []).forEach(function (o) {

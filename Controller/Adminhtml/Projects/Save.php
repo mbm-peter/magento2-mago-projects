@@ -37,11 +37,24 @@ class Save extends AbstractProjectsAction implements HttpPostActionInterface
         $addons = $this->getRequest()->getParam('addons');
         $addons = is_string($addons) ? array_values(array_filter(explode(',', $addons), 'strlen')) : null;
 
+        // The welcome of the project's new chats. Without any of its parameters an edit leaves it alone
+        $welcome = null;
+        $request = $this->getRequest();
+        if ($request->getParam('welcome_title') !== null || $request->getParam('welcome_text') !== null
+            || $request->getParam('welcome_starters') !== null
+        ) {
+            $welcome = [
+                'title' => $this->stringParam('welcome_title'),
+                'text' => $this->stringParam('welcome_text'),
+                'starters' => $this->stringParam('welcome_starters'),
+            ];
+        }
+
         $projectId = $this->intParam('project_id');
         if ($projectId > 0) {
-            $this->projects->update($projectId, $adminUserId, $name, $instructions, $addons);
+            $this->projects->update($projectId, $adminUserId, $name, $instructions, $addons, $welcome);
         } else {
-            $projectId = $this->projects->create($adminUserId, $name, $instructions, $addons ?? []);
+            $projectId = $this->projects->create($adminUserId, $name, $instructions, $addons ?? [], $welcome);
         }
 
         return ['project' => $this->presenter->project($this->projects->getByIdForOwner($projectId, $adminUserId))];

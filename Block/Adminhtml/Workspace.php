@@ -82,6 +82,7 @@ class Workspace extends Template
             'Delete this project and all its chats? This cannot be undone.', 'Move', 'Project', 'Title', 'Nothing matches your search',
             'Instructions', 'Chats', 'Start a chat in this project…', 'Send', 'No instructions yet. Add some to tell Mago how to work in this project.',
             'No instructions yet.', 'Add-ons', 'All projects', 'chat', 'chats', 'Updated',
+            'Welcome title', 'Welcome text', 'Starter questions, one per line',
             'No projects yet. Create one to keep related chats together and give Mago standing instructions.',
         ];
 

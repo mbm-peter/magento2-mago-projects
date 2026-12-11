@@ -23,14 +23,20 @@ class ProjectRepository implements ProjectRepositoryInterface
     ) {
     }
 
-    public function create(int $ownerAdminUserId, string $name, ?string $instructions = null, array $addons = []): int
-    {
+    public function create(
+        int $ownerAdminUserId,
+        string $name,
+        ?string $instructions = null,
+        array $addons = [],
+        ?array $welcome = null
+    ): int {
         $connection = $this->resource->getConnection();
         $connection->insert($this->resource->getTableName('mago_project'), [
             'owner_admin_user_id' => $ownerAdminUserId,
             'name' => $this->validator->name($name),
             'instructions' => $this->validator->instructions($instructions),
             'addons' => $this->encodeAddons($addons),
+            'welcome' => $this->encodeWelcome($welcome ?? []),
         ]);
 
         return (int)$connection->lastInsertId($this->resource->getTableName('mago_project'));
@@ -79,7 +85,8 @@ class ProjectRepository implements ProjectRepositoryInterface
         int $ownerAdminUserId,
         string $name,
         ?string $instructions,
-        ?array $addons = null
+        ?array $addons = null,
+        ?array $welcome = null
     ): void {
         $this->getByIdForOwner($projectId, $ownerAdminUserId);
 
@@ -89,6 +96,9 @@ class ProjectRepository implements ProjectRepositoryInterface
         ];
         if ($addons !== null) {
             $data['addons'] = $this->encodeAddons($addons);
+        }
+        if ($welcome !== null) {
+            $data['welcome'] = $this->encodeWelcome($welcome);
         }
 
         $this->resource->getConnection()->update(
@@ -150,6 +160,17 @@ class ProjectRepository implements ProjectRepositoryInterface
         $codes = $this->addons->filter($addons);
 
         return $codes === [] ? null : (string)json_encode($codes);
+    }
+
+    /**
+     * @param array{title?: mixed, text?: mixed, starters?: mixed} $welcome
+     * @throws LocalizedException
+     */
+    private function encodeWelcome(array $welcome): ?string
+    {
+        $valid = $this->validator->welcome($welcome);
+
+        return $valid === null ? null : (string)json_encode($valid, JSON_UNESCAPED_UNICODE);
     }
 
     /**
