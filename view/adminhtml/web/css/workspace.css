@@ -380,6 +380,42 @@ body.mago-workspace-page .page-header {
     color: var(--mago-ink-soft, #6b645d);
 }
 
+.mago-ws-field-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.mago-ws-generate {
+    padding: 2px 8px;
+    border: 1px solid var(--mago-hairline, #e6e2dd);
+    border-radius: 999px;
+    background: var(--mago-panel, #fff);
+    color: var(--mago-accent-deep, var(--mago-accent, #d9500f));
+    font: inherit;
+    font-size: 12px;
+    line-height: 1.5;
+    cursor: pointer;
+}
+
+.mago-ws-generate::before {
+    content: '\2726  ';
+}
+
+/* The admin theme's button:hover would change the colours; set them again */
+.mago-ws-generate:hover:not(:disabled),
+.mago-ws-generate:focus-visible {
+    border-color: var(--mago-accent, #f26322);
+    background: color-mix(in srgb, var(--mago-accent, #f26322) 10%, #fff);
+    color: var(--mago-accent-deep, var(--mago-accent, #d9500f));
+}
+
+.mago-ws-generate:disabled {
+    opacity: 0.6;
+    cursor: progress;
+}
+
 .mago-ws-field input,
 .mago-ws-field textarea,
 .mago-ws-field select {

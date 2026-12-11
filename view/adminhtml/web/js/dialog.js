@@ -57,6 +57,12 @@ define([], function () {
             }
             var label = el('label', 'mago-ws-field-label', field.label);
             label.htmlFor = id;
+            // A small button next to the label that fills the field with a suggestion (field.generate.run)
+            var head = label;
+            if (field.generate) {
+                head = el('div', 'mago-ws-field-head');
+                head.appendChild(label);
+            }
             var input;
             if (field.type === 'textarea') {
                 input = el('textarea');
@@ -77,7 +83,29 @@ define([], function () {
             input.value = field.value === null || field.value === undefined ? '' : String(field.value);
             if (field.required) input.required = true;
             inputs[field.name] = input;
-            row.appendChild(label);
+            if (field.generate) {
+                var generate = el('button', 'mago-ws-generate', field.generate.label);
+                generate.type = 'button';
+                generate.title = field.generate.title || field.generate.label;
+                // The buttons all say the same, so a screen reader needs the field they belong to
+                generate.setAttribute('aria-label', generate.title + ': ' + field.label);
+                generate.addEventListener('click', function () {
+                    var idle = field.generate.label;
+                    error.textContent = '';
+                    generate.disabled = true;
+                    generate.textContent = field.generate.busyLabel || idle;
+                    Promise.resolve().then(function () { return field.generate.run(values()); }).then(function (text) {
+                        if (typeof text === 'string' && text !== '') input.value = text;
+                    }, function (e) {
+                        error.textContent = (e && e.message) || '';
+                    }).then(function () {
+                        generate.disabled = false;
+                        generate.textContent = idle;
+                    });
+                });
+                head.appendChild(generate);
+            }
+            row.appendChild(head);
             row.appendChild(input);
             form.appendChild(row);
         });

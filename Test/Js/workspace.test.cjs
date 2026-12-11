@@ -7,7 +7,7 @@ const results = [];
 const check = (n, ok, x) => results.push((ok ? 'PASS ' : 'FAIL ') + n + (ok || !x ? '' : ' ' + x));
 const tick = (ms = 15) => new Promise((r) => setTimeout(r, ms));
 
-async function boot({selected = {project: 0, chat: 0, view: 'chat'}, addons = [], projects, chatsByProject, archivedProjects, archivedChats}) {
+async function boot({selected = {project: 0, chat: 0, view: 'chat'}, addons = [], projects, chatsByProject, archivedProjects, archivedChats, generateAnswer}) {
     const dom = new JSDOM('<!doctype html><body><div id="mago-workspace"><button id="mago-ws-new-chat"></button><button id="mago-ws-all-projects"></button><button id="mago-ws-new-project"></button><input id="mago-ws-search"><nav id="mago-ws-rail-list"></nav><section id="mago-ws-overview" hidden></section><div id="mago-chat"><div id="mago-welcome"><h2 class="mago-welcome-title">Hi Admin</h2><p class="mago-welcome-text">Core text</p><div class="mago-starters"><button class="mago-starter" data-question="Core question">Core question</button></div></div></div><aside id="mago-ws-sidebar"><button class="mago-ws-tab is-active" data-tab="details"></button><button class="mago-ws-tab" data-tab="b2b" data-addon="b2b_onboarding" hidden></button><div class="mago-ws-tabpanel" data-tab="details"></div><div class="mago-ws-tabpanel" data-tab="b2b" data-addon="b2b_onboarding" hidden></div><p data-details="empty"></p><dl data-details="chat" hidden><dd data-details="chat-title"></dd><dd data-details="chat-updated"></dd></dl><dl data-details="project" hidden><dd data-details="name"></dd><dd data-details="chats"></dd><dd data-details="instructions"></dd></dl></aside></div></body>',
         {url: 'http://magento2.test/admin/mago_projects/workspace/index/key/k/', pretendToBeVisual: true});
     const w = dom.window;
@@ -22,7 +22,7 @@ async function boot({selected = {project: 0, chat: 0, view: 'chat'}, addons = []
         on: (e, fn) => { (listeners[e] = listeners[e] || []).push(fn); }
     };
     w.MAGO_PROJECTS = {
-        urls: {rail: '/p/rail/key/k/', assignChat: '/p/assign/key/k/', save: '/p/save/key/k/', archive: '/p/archive/key/k/', archiveChat: '/p/archiveChat/key/k/', renameChat: '/p/renameChat/key/k/'},
+        urls: {rail: '/p/rail/key/k/', assignChat: '/p/assign/key/k/', save: '/p/save/key/k/', archive: '/p/archive/key/k/', archiveChat: '/p/archiveChat/key/k/', renameChat: '/p/renameChat/key/k/', generateWelcome: '/p/generateWelcome/key/k/'},
         formKey: 'FK', selected, addons, i18n: {}
     };
     w.MAGO_CONFIG = {};
@@ -35,6 +35,8 @@ async function boot({selected = {project: 0, chat: 0, view: 'chat'}, addons = []
                 groups: projects.map((p) => ({project: p, chats: chatsByProject[p.id] || []})).concat([{project: null, chats: chatsByProject.none}]),
                 archived: {projects: archivedProjects || [], chats: archivedChats || []}
             };
+        } else if (url.startsWith('/p/generateWelcome')) {
+            data = generateAnswer || {value: 'Suggested ' + opts.body.get('part')};
         } else data = {success: true};
         return Promise.resolve({json: () => Promise.resolve(data)});
     };
@@ -408,6 +410,29 @@ async function boot({selected = {project: 0, chat: 0, view: 'chat'}, addons = []
     await tick(40);
     const welcomeSave = wb.calls.find((c) => c.method === 'POST' && c.url.startsWith('/p/save'));
     check('saving sends the welcome', welcomeSave && welcomeSave.body.welcome_title === 'Spring <b>sale</b>' && welcomeSave.body.welcome_starters === 'Only one' && welcomeSave.body.welcome_text === 'Prices in this project', JSON.stringify(welcomeSave));
+
+    // the Generate buttons of the welcome fields
+    const gen = await boot({selected: {project: 3, chat: 0, view: 'chat'}, projects: welcomeProjects, chatsByProject: {none: [], 3: [], 4: []}});
+    const gdoc = gen.w.document;
+    gdoc.querySelector('.mago-ws-group-title').click();
+    gdoc.querySelector('.mago-ws-group-edit').click();
+    const gbtn = (field) => gdoc.querySelector('.mago-ws-dialog [name="' + field + '"]').closest('.mago-ws-field').querySelector('.mago-ws-generate');
+    check('each welcome field has a small Generate button, the other fields have none', !!gbtn('welcome_title') && !!gbtn('welcome_text') && !!gbtn('welcome_starters') && gdoc.querySelectorAll('.mago-ws-generate').length === 3);
+    gdoc.querySelector('.mago-ws-dialog [name="name"]').value = 'Spring sale';
+    gbtn('welcome_text').click();
+    check('the button is disabled while the AI works', gbtn('welcome_text').disabled === true);
+    await tick(40);
+    const genCall = gen.calls.find((c) => c.url.startsWith('/p/generateWelcome'));
+    check('Generate asks for that part, with the form as it is now', genCall && genCall.method === 'POST' && genCall.body.part === 'text' && genCall.body.name === 'Spring sale' && genCall.body.welcome_title === 'Spring <b>sale</b>' && genCall.body.form_key === 'FK', JSON.stringify(genCall));
+    check('the suggestion lands in that field only, and the button is back', gdoc.querySelector('.mago-ws-dialog [name="welcome_text"]').value === 'Suggested text' && gdoc.querySelector('.mago-ws-dialog [name="welcome_title"]').value === 'Spring <b>sale</b>' && gbtn('welcome_text').disabled === false);
+    check('nothing is saved by generating', !gen.calls.some((c) => c.url.startsWith('/p/save')));
+    const failing = await boot({selected: {project: 3, chat: 0, view: 'chat'}, projects: welcomeProjects, chatsByProject: {none: [], 3: [], 4: []}, generateAnswer: {error: 'Mago did not come up with a suggestion. Try again.'}});
+    const fdoc = failing.w.document;
+    fdoc.querySelector('.mago-ws-group-title').click();
+    fdoc.querySelector('.mago-ws-group-edit').click();
+    fdoc.querySelector('.mago-ws-dialog [name="welcome_title"]').closest('.mago-ws-field').querySelector('.mago-ws-generate').click();
+    await tick(40);
+    check('a failed suggestion shows the error and leaves the field alone', fdoc.querySelector('.mago-ws-dialog-error').textContent === 'Mago did not come up with a suggestion. Try again.' && fdoc.querySelector('.mago-ws-dialog [name="welcome_title"]').value === 'Spring <b>sale</b>');
 
     console.log(results.join('\n'));
     process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);

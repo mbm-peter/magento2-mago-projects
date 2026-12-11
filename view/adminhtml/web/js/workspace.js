@@ -177,10 +177,24 @@ define([
         ];
         // What a new chat in this project greets with; a part left empty keeps Mago's own
         var own = (project && project.welcome) || {title: '', text: '', starters: []};
-        fields.push({name: 'welcome_title', label: t('Welcome title'), value: own.title});
-        fields.push({name: 'welcome_text', label: t('Welcome text'), type: 'textarea', rows: 3, value: own.text});
+        // The small Generate button next to a field asks the AI for that part, from what is in the form now
+        function suggest(part) {
+            return {
+                label: t('Generate'), busyLabel: t('Generating…'), title: t('Suggest with AI'),
+                run: function (values) {
+                    return post('generateWelcome', {
+                        part: part, name: values.name, instructions: values.instructions,
+                        welcome_title: values.welcome_title, welcome_text: values.welcome_text,
+                        welcome_starters: values.welcome_starters
+                    }).then(function (data) { return data.value; });
+                }
+            };
+        }
+        fields.push({name: 'welcome_title', label: t('Welcome title'), value: own.title, generate: suggest('title')});
+        fields.push({name: 'welcome_text', label: t('Welcome text'), type: 'textarea', rows: 3, value: own.text,
+            generate: suggest('text')});
         fields.push({name: 'welcome_starters', label: t('Starter questions, one per line'), type: 'textarea',
-            rows: 4, value: (own.starters || []).join('\n')});
+            rows: 4, value: (own.starters || []).join('\n'), generate: suggest('starters')});
         // Only when a module has registered add-ons: which of them this project uses
         if (!archived && (config.addons || []).length) {
             fields.push({name: 'addons', label: t('Add-ons'), type: 'checkboxes',

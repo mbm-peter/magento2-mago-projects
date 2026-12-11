@@ -13,16 +13,20 @@ use MadeByMouses\MagoProjects\Controller\Adminhtml\Projects\ArchiveChat;
 use MadeByMouses\MagoProjects\Controller\Adminhtml\Projects\AssignChat;
 use MadeByMouses\MagoProjects\Controller\Adminhtml\Projects\Conversations;
 use MadeByMouses\MagoProjects\Controller\Adminhtml\Projects\Delete;
+use MadeByMouses\MagoProjects\Controller\Adminhtml\Projects\GenerateWelcome;
 use MadeByMouses\MagoProjects\Controller\Adminhtml\Projects\Index;
 use MadeByMouses\MagoProjects\Controller\Adminhtml\Projects\Rail;
 use MadeByMouses\MagoProjects\Controller\Adminhtml\Projects\RenameChat;
 use MadeByMouses\MagoProjects\Model\Project\Validator;
+use MadeByMouses\MagoProjects\Model\Welcome\Generator;
+use MagoAssistant\Mago\Api\ChatServiceInterface;
 use MagoAssistant\Mago\Api\ConversationRepositoryInterface;
 use MadeByMouses\MagoProjects\Controller\Adminhtml\Projects\Save;
 use MadeByMouses\MagoProjects\Model\Project\Presenter;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Exception\NoSuchEntityException;
 use PHPUnit\Framework\Attributes\Test;
+use Psr\Log\LoggerInterface;
 
 final class EndpointsTest extends ProjectsActionTestCase
 {
@@ -227,6 +231,30 @@ final class EndpointsTest extends ProjectsActionTestCase
             ['title' => '', 'text' => '', 'starters' => ''],
             null,
         ], $seen);
+    }
+
+    #[Test]
+    public function generateWelcomeHandsTheFormToTheGeneratorAndAnswersTheSuggestion(): void
+    {
+        $chat = $this->createStub(ChatServiceInterface::class);
+        $chat->method('processMessage')->willReturn(['content' => '<welcome>Ready?</welcome>', 'tool_calls' => []]);
+        $params = ['part' => 'title', 'name' => 'Spring sale', 'instructions' => 'Dutch', 'welcome_text' => 'About prices'];
+
+        (new GenerateWelcome(...$this->arguments($params), ...[new Generator($chat, new Validator(), $this->createStub(LoggerInterface::class))]))->execute();
+
+        self::assertSame([['value' => 'Ready?']], $this->responses);
+    }
+
+    #[Test]
+    public function generateWelcomeAnswersAMessageTheAdminCanReadWhenThereIsNoSuggestion(): void
+    {
+        $chat = $this->createStub(ChatServiceInterface::class);
+        $chat->method('processMessage')->willReturn(['content' => 'Something went wrong.', 'tool_calls' => []]);
+
+        (new GenerateWelcome(...$this->arguments(['part' => 'title', 'name' => 'Spring']), ...[new Generator($chat, new Validator(), $this->createStub(LoggerInterface::class))]))
+            ->execute();
+
+        self::assertSame([['error' => 'Mago did not come up with a suggestion. Try again.']], $this->responses);
     }
 
     #[Test]
