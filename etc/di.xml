@@ -10,11 +10,12 @@
         </arguments>
     </type>
 
-    <!-- Archived chats are hidden and read-only -->
+    <!-- Archived chats are hidden and read-only; chats in a project are hidden from the normal history -->
     <type name="MagoAssistant\Mago\Model\Conversation\CompositePolicy">
         <arguments>
             <argument name="policies" xsi:type="array">
                 <item name="mago_projects_archived" xsi:type="object">MadeByMouses\MagoProjects\Model\Conversation\ArchivedPolicy</item>
+                <item name="mago_projects_project_chats" xsi:type="object">MadeByMouses\MagoProjects\Model\Conversation\ProjectChatsPolicy</item>
             </argument>
         </arguments>
     </type>

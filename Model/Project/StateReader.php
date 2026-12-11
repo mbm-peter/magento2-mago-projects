@@ -49,6 +49,28 @@ class StateReader
     }
 
     /**
+     * Of the given conversation ids, the ones that belong to a project.
+     *
+     * @param int[] $conversationIds
+     * @return int[]
+     */
+    public function inProjectAmong(array $conversationIds): array
+    {
+        $conversationIds = array_values(array_unique(array_map('intval', $conversationIds)));
+        if ($conversationIds === []) {
+            return [];
+        }
+
+        $connection = $this->resource->getConnection();
+        $select = $connection->select()
+            ->from($this->resource->getTableName('mago_conversation_state'), ['conversation_id'])
+            ->where('conversation_id IN (?)', $conversationIds)
+            ->where('project_id IS NOT NULL');
+
+        return array_map('intval', $connection->fetchCol($select));
+    }
+
+    /**
      * Whether this is the first turn of the conversation: no project is stored for it and it holds at most
      * one message, the one being answered. The chat controller stores the conversation and that message
      * before it builds the prompt, so this is what a brand-new chat looks like at that point.
