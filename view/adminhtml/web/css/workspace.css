@@ -505,8 +505,12 @@ body.mago-workspace-page .page-header {
     cursor: pointer;
 }
 
-.mago-ov-project:hover {
+.mago-ov-project:hover,
+.mago-ov-project:active {
+    /* Set again, because the admin theme's button:hover would turn the card grey */
     border-color: var(--mago-accent, #f26322);
+    background: #fff;
+    color: inherit;
 }
 
 .mago-ov-project-name {
@@ -869,8 +873,11 @@ body.mago-workspace-page .page-header {
     content: none;
 }
 
-.mago-ws-new-chat:hover {
+.mago-ws-new-chat:hover,
+.mago-ws-new-chat:active {
     background: var(--mago-void, #1f1c1a);
+    /* The admin theme's button:hover sets a dark text colour; keep the label readable */
+    color: #fff;
     filter: none;
     transform: translateY(-1px);
 }
