@@ -8,7 +8,13 @@
  */
 ?>
 <div id="mago-ws-details" class="mago-ws-details">
-    <p class="mago-ws-details-empty" data-details="empty"><?= $escaper->escapeHtml(__('Select a project to see its details.')) ?></p>
+    <p class="mago-ws-details-empty" data-details="empty"><?= $escaper->escapeHtml(__('Select a project or a chat to see its details.')) ?></p>
+    <dl class="mago-ws-details-list" data-details="chat" hidden>
+        <dt><?= $escaper->escapeHtml(__('Chat')) ?></dt>
+        <dd data-details="chat-title"></dd>
+        <dt><?= $escaper->escapeHtml(__('Last activity')) ?></dt>
+        <dd data-details="chat-updated"></dd>
+    </dl>
     <dl class="mago-ws-details-list" data-details="project" hidden>
         <dt><?= $escaper->escapeHtml(__('Project')) ?></dt>
         <dd data-details="name"></dd>

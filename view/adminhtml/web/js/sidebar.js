@@ -8,11 +8,13 @@
  *
  * Extension point: on every change of the selection the workspace dispatches a bubbling
  * `mago:workspace:selection` event on #mago-ws-sidebar, with
- * detail {project: {id, name, instructions, chat_count} | null, chatId: int | null}.
+ * detail {project: {id, name, instructions, chat_count} | null, chat: {id, title, updated_at} | null, chatId: int | null}.
+ * A chat in a project has both; a project on its own (its overview) has no chat; a chat outside any project
+ * has no project.
  * A module's tab script listens for it. Tabs can also be opened with `mago:workspace:open-tab`
  * (detail {tab: <tab id>}) dispatched on the same element.
  *
- *   select(project, chatId)
+ *   select(project, chat)
  */
 define([], function () {
     'use strict';
@@ -44,24 +46,37 @@ define([], function () {
             return root.querySelector('[data-details="' + name + '"]');
         }
 
-        function showDetails(project) {
+        // "2026-12-04 21:56:07" (UTC, as stored) -> the admin's local date and time
+        function when(value) {
+            var date = new Date(String(value || '').replace(' ', 'T') + 'Z');
+            return isNaN(date.getTime()) ? '' : date.toLocaleString();
+        }
+
+        function showDetails(project, chat) {
             var empty = part('empty');
-            var list = part('project');
-            if (!empty || !list) return;
-            empty.hidden = !!project;
-            list.hidden = !project;
-            if (!project) return;
-            part('name').textContent = project.name;
-            part('chats').textContent = String(project.chat_count);
-            part('instructions').textContent = project.instructions || t('No instructions yet.');
+            var projectList = part('project');
+            var chatList = part('chat');
+            if (!empty || !projectList || !chatList) return;
+            empty.hidden = !!(project || chat);
+            projectList.hidden = !project;
+            chatList.hidden = !chat;
+            if (chat) {
+                part('chat-title').textContent = chat.title || t('Untitled chat');
+                part('chat-updated').textContent = when(chat.updated_at);
+            }
+            if (project) {
+                part('name').textContent = project.name;
+                part('chats').textContent = String(project.chat_count);
+                part('instructions').textContent = project.instructions || t('No instructions yet.');
+            }
         }
 
         return {
-            select: function (project, chatId) {
-                showDetails(project);
-                root.dispatchEvent(new CustomEvent('mago:workspace:selection', {
+            select: function (project, chat) {
+                showDetails(project, chat);
+                root.dispatchEvent(new root.ownerDocument.defaultView.CustomEvent('mago:workspace:selection', {
                     bubbles: true,
-                    detail: {project: project, chatId: chatId || null}
+                    detail: {project: project, chat: chat || null, chatId: chat ? chat.id : null}
                 }));
             }
         };

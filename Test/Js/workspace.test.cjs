@@ -8,7 +8,7 @@ const check = (n, ok, x) => results.push((ok ? 'PASS ' : 'FAIL ') + n + (ok || !
 const tick = (ms = 15) => new Promise((r) => setTimeout(r, ms));
 
 async function boot({selected = {project: 0, chat: 0, view: ''}, projects, chatsByProject, archivedProjects, archivedChats}) {
-    const dom = new JSDOM('<!doctype html><body><div id="mago-workspace"><button id="mago-ws-new-chat"></button><button id="mago-ws-new-project"></button><input id="mago-ws-search"><nav id="mago-ws-rail-list"></nav><section id="mago-ws-overview" hidden></section><div id="mago-chat"></div></div></body>',
+    const dom = new JSDOM('<!doctype html><body><div id="mago-workspace"><button id="mago-ws-new-chat"></button><button id="mago-ws-new-project"></button><input id="mago-ws-search"><nav id="mago-ws-rail-list"></nav><section id="mago-ws-overview" hidden></section><div id="mago-chat"></div><aside id="mago-ws-sidebar"><p data-details="empty"></p><dl data-details="chat" hidden><dd data-details="chat-title"></dd><dd data-details="chat-updated"></dd></dl><dl data-details="project" hidden><dd data-details="name"></dd><dd data-details="chats"></dd><dd data-details="instructions"></dd></dl></aside></div></body>',
         {url: 'http://magento2.test/admin/mago_projects/workspace/index/key/k/', pretendToBeVisual: true});
     const w = dom.window;
     const calls = [];
@@ -278,6 +278,28 @@ async function boot({selected = {project: 0, chat: 0, view: ''}, projects, chats
     check('a link with view=overview lands on the overview', o2.w.document.getElementById('mago-ws-overview').hidden === false && o2.w.document.querySelector('.mago-ov-none') !== null);
     const o3 = await boot({selected: {project: 99, chat: 0, view: 'overview'}, projects: [{id: 3, name: 'Spring', instructions: ''}], chatsByProject: {none: [], 3: []}});
     check('an overview link to an unknown project falls back to the chat', o3.w.document.getElementById('mago-ws-overview').hidden === true && o3.w.document.getElementById('mago-chat').hidden !== true);
+
+    // sidebar details
+    const sidebarState = async (selected) => {
+        const b = await boot({selected, projects: [{id: 3, name: 'Spring <i>x</i>', instructions: 'Be brief'}], chatsByProject: {none: [{id: 11, title: 'Loose chat', project_id: null, updated_at: '2026-12-04 21:56:07'}], 3: [{id: 12, title: 'In project', project_id: 3, updated_at: '2026-12-04 21:56:07'}, {id: 13, title: 'Another', project_id: 3}]}});
+        const d = b.w.document;
+        const shown = (name) => !d.querySelector('[data-details="' + name + '"]').hidden;
+        const part = (name) => d.querySelector('[data-details="' + name + '"]').textContent;
+        return {b, shown, part};
+    };
+    const nothing = await sidebarState({project: 0, chat: 0, view: ''});
+    check('details ask for a selection when there is none', nothing.shown('empty') && !nothing.shown('project') && !nothing.shown('chat'));
+    const proj = await sidebarState({project: 3, chat: 0, view: 'overview'});
+    check('a project without a chat shows the project only', proj.shown('project') && !proj.shown('chat') && !proj.shown('empty') && proj.part('name') === 'Spring <i>x</i>' && proj.part('chats') === '2' && proj.part('instructions') === 'Be brief');
+    const inProj = await sidebarState({project: 3, chat: 12, view: ''});
+    check('a chat in a project shows the chat and the project', inProj.shown('chat') && inProj.shown('project') && inProj.part('chat-title') === 'In project' && inProj.part('chat-updated') !== '' && inProj.part('name') === 'Spring <i>x</i>');
+    const loose = await sidebarState({project: 0, chat: 11, view: ''});
+    check('a chat outside any project shows the chat only', loose.shown('chat') && !loose.shown('project') && loose.part('chat-title') === 'Loose chat');
+    let seen = null;
+    inProj.b.w.document.getElementById('mago-ws-sidebar').addEventListener('mago:workspace:selection', (e) => { seen = e.detail; });
+    inProj.b.w.document.querySelector('[data-chat="13"]').click();
+    check('details follow the chat opened from the rail', inProj.part('chat-title') === 'Another', inProj.part('chat-title'));
+    check('a selection event carries project and chat', seen && seen.chatId === 13 && seen.project.id === 3 && seen.chat.title === 'Another', JSON.stringify(seen));
 
     console.log(results.join('\n'));
     process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);

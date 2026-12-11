@@ -715,6 +715,19 @@ body.mago-workspace-page .page-header {
     margin: 0;
 }
 
+/* A chat in a project: the chat first, then the project it belongs to */
+.mago-ws-details-list[data-details="chat"]:not([hidden]) {
+    margin-bottom: 20px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--mago-hairline, #e6e2dd);
+}
+
+.mago-ws-details-list[data-details="chat"]:not([hidden]):last-child {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
 .mago-ws-details-list dt {
     margin-top: 14px;
     color: var(--mago-muted, #6b6560);

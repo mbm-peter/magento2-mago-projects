@@ -259,6 +259,7 @@ define([
         rail.render(state);
         if (sidebar) {
             var selected = null;
+            var selectedChat = null;
             state.groups.forEach(function (g) {
                 if (g.project && g.project.id === state.selectedProjectId) {
                     selected = {
@@ -266,8 +267,12 @@ define([
                         chat_count: g.chats.length
                     };
                 }
+                g.chats.forEach(function (row) {
+                    if (state.selectedChatId && row.id === state.selectedChatId) selectedChat = row;
+                });
             });
-            sidebar.select(selected, state.selectedChatId);
+            // A chat that is open decides the project (a chat outside any project shows no project)
+            sidebar.select(selectedChat && !selectedChat.project_id ? null : selected, selectedChat);
         }
     }
 
