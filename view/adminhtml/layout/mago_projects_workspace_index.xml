@@ -8,6 +8,8 @@
     <body>
         <attribute name="class" value="mago-workspace-page"/>
         <referenceContainer name="content">
+            <!-- admin-empty has no after.body.start, so the admin's requirejs-config (uiRegistry, mixins aliases) is dropped; add it here -->
+            <block class="Magento\RequireJs\Block\Html\Head\Config" name="requirejs-config"/>
             <block class="MadeByMouses\MagoProjects\Block\Adminhtml\Workspace" name="mago.workspace" template="MadeByMouses_MagoProjects::workspace.phtml" cacheable="false">
                 <!-- The chat is core's: its theme tokens, its conversation markup, and its bootstrap, started from our entry module -->
                 <block class="MagoAssistant\Mago\Block\Adminhtml\ThemeTokens" name="mago.theme.tokens" template="MagoAssistant_Mago::chat/theme-tokens.phtml" cacheable="false"/>
