@@ -12,6 +12,7 @@
  *       groups: [{project: {id, name, ...} | null, chats: [{id, title}]}],   // project null: chats in no project
  *       archived: {projects: [{id, name, ...}], chats: [{id, title}]},
  *       selectedProjectId, selectedChatId: number | null,
+ *       overviewProjectId: number | null, overviewAll: boolean   // which overview the main area shows
  *       error: string | null
  *   }
  *
@@ -262,6 +263,8 @@ define([], function () {
                 seenProject = model.selectedProjectId;
                 if (seenProject) view = seenProject;
             }
+            // The overview of all projects goes with the list of projects
+            if (model.overviewAll) view = null;
             if (firstDraw) {
                 firstDraw = false;
                 if (view === null && model.selectedChatId && !model.selectedProjectId) {

@@ -472,6 +472,66 @@ body.mago-workspace-page .page-header {
     box-sizing: border-box;
 }
 
+.mago-ws-overview.is-all {
+    max-width: 1040px;
+}
+
+.mago-ov-projects {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.mago-ov-project {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    height: 100%;
+    padding: 14px 16px;
+    box-sizing: border-box;
+    border: 1px solid var(--mago-hairline, #e6e2dd);
+    border-radius: 10px;
+    background: var(--mago-surface, #faf8f6);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.mago-ov-project:hover {
+    border-color: var(--mago-accent, #f26322);
+}
+
+.mago-ov-project-name {
+    font-size: 16px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.mago-ov-project-text {
+    flex: 1;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--mago-ink-soft, #6b645d);
+    overflow-wrap: anywhere;
+}
+
+.mago-ov-project-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12px;
+    color: var(--mago-ink-soft, #6b645d);
+}
+
 .mago-ov-head {
     display: flex;
     flex-wrap: wrap;
@@ -875,6 +935,19 @@ body.mago-workspace-page .page-header {
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--mago-ink-soft, #8a817a);
+}
+
+.mago-ws-section-head .mago-ws-all-projects {
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.mago-ws-section-head .mago-ws-all-projects:hover,
+.mago-ws-section-head .mago-ws-all-projects.is-selected {
+    color: var(--mago-accent, #f26322);
 }
 
 .mago-ws-section-head .mago-ws-new-project {

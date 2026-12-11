@@ -79,10 +79,15 @@ define([
         selectedProjectId: config.selected.project || null,
         selectedChatId: config.selected.chat || null,
         overviewProjectId: config.selected.view === 'overview' ? (config.selected.project || null) : null,
+        // The overview of all projects is where the workspace opens, unless the address names a chat,
+        // a project or its overview
+        overviewAll: config.selected.view === 'projects'
+            || (!config.selected.view && !config.selected.project && !config.selected.chat),
         error: null
     };
 
     var chatElement = document.getElementById('mago-chat');
+    var allProjectsLink = document.getElementById('mago-ws-all-projects');
     var sidebarElement = document.getElementById('mago-ws-sidebar');
     var sidebar = sidebarElement ? createSidebar({root: sidebarElement, t: t}) : null;
     var overview = createOverview({
@@ -102,11 +107,32 @@ define([
                 // The chat joins the project when its first answer is done (see stream-end below)
                 newChat(project.id);
                 chat.ask(text);
+            },
+            onOpenProject: openProject,
+            onNewProject: function () {
+                editProject(null, false);
             }
         }
     });
 
+    function openProject(project) {
+        state.overviewAll = false;
+        state.overviewProjectId = project.id;
+        state.selectedProjectId = project.id;
+        state.selectedChatId = null;
+        sync();
+    }
+
+    function openAllProjects() {
+        state.overviewAll = true;
+        state.overviewProjectId = null;
+        state.selectedProjectId = null;
+        state.selectedChatId = null;
+        sync();
+    }
+
     function openChat(row, projectId) {
+        state.overviewAll = false;
         state.overviewProjectId = null;
         state.selectedProjectId = projectId;
         state.selectedChatId = row.id;
@@ -122,12 +148,7 @@ define([
         t: t,
         hooks: {
             onOpenChat: openChat,
-            onOpenProject: function (project) {
-                state.overviewProjectId = project.id;
-                state.selectedProjectId = project.id;
-                state.selectedChatId = null;
-                sync();
-            },
+            onOpenProject: openProject,
             onNewChat: newChat,
             onEditProject: editProject,
             onChatMenu: chatMenu
@@ -239,6 +260,7 @@ define([
     }
 
     function newChat(projectId) {
+        state.overviewAll = false;
         state.overviewProjectId = null;
         state.selectedProjectId = projectId;
         state.selectedChatId = null;
@@ -259,15 +281,19 @@ define([
         var q = query({
             project: state.selectedProjectId || null,
             chat: state.selectedChatId || null,
-            view: state.overviewProjectId ? 'overview' : null
+            view: state.overviewProjectId ? 'overview' : (state.overviewAll ? 'projects' : null)
         });
         window.history.replaceState(null, '', window.location.pathname + (q ? '?' + q : ''));
+        var showAll = state.overviewAll && !overviewGroup;
         if (overviewGroup) {
             overview.show(overviewGroup.project, overviewGroup.chats);
+        } else if (showAll) {
+            overview.showAll(state.groups);
         } else {
             overview.hide();
         }
-        chatElement.hidden = !!overviewGroup;
+        chatElement.hidden = !!overviewGroup || showAll;
+        if (allProjectsLink) allProjectsLink.classList.toggle('is-selected', showAll);
         rail.render(state);
         if (sidebar) {
             var selected = null;
@@ -336,8 +362,8 @@ define([
     }
 
     load().then(function () {
-        if (state.overviewProjectId) {
-            // The overview is showing; the chat behind it starts blank for when the admin opens one
+        if (state.overviewProjectId || state.overviewAll) {
+            // An overview is showing; the chat behind it starts blank for when the admin opens one
             chat.showGreetingIfEmpty();
             return;
         }
@@ -365,6 +391,7 @@ define([
     document.getElementById('mago-ws-new-chat').addEventListener('click', function () {
         newChat(null);
     });
+    allProjectsLink.addEventListener('click', openAllProjects);
     document.getElementById('mago-ws-new-project').addEventListener('click', function () {
         editProject(null, false);
     });

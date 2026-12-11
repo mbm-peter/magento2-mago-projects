@@ -7,8 +7,8 @@ const results = [];
 const check = (n, ok, x) => results.push((ok ? 'PASS ' : 'FAIL ') + n + (ok || !x ? '' : ' ' + x));
 const tick = (ms = 15) => new Promise((r) => setTimeout(r, ms));
 
-async function boot({selected = {project: 0, chat: 0, view: ''}, addons = [], projects, chatsByProject, archivedProjects, archivedChats}) {
-    const dom = new JSDOM('<!doctype html><body><div id="mago-workspace"><button id="mago-ws-new-chat"></button><button id="mago-ws-new-project"></button><input id="mago-ws-search"><nav id="mago-ws-rail-list"></nav><section id="mago-ws-overview" hidden></section><div id="mago-chat"></div><aside id="mago-ws-sidebar"><button class="mago-ws-tab is-active" data-tab="details"></button><button class="mago-ws-tab" data-tab="b2b" data-addon="b2b_onboarding" hidden></button><div class="mago-ws-tabpanel" data-tab="details"></div><div class="mago-ws-tabpanel" data-tab="b2b" data-addon="b2b_onboarding" hidden></div><p data-details="empty"></p><dl data-details="chat" hidden><dd data-details="chat-title"></dd><dd data-details="chat-updated"></dd></dl><dl data-details="project" hidden><dd data-details="name"></dd><dd data-details="chats"></dd><dd data-details="instructions"></dd></dl></aside></div></body>',
+async function boot({selected = {project: 0, chat: 0, view: 'chat'}, addons = [], projects, chatsByProject, archivedProjects, archivedChats}) {
+    const dom = new JSDOM('<!doctype html><body><div id="mago-workspace"><button id="mago-ws-new-chat"></button><button id="mago-ws-all-projects"></button><button id="mago-ws-new-project"></button><input id="mago-ws-search"><nav id="mago-ws-rail-list"></nav><section id="mago-ws-overview" hidden></section><div id="mago-chat"></div><aside id="mago-ws-sidebar"><button class="mago-ws-tab is-active" data-tab="details"></button><button class="mago-ws-tab" data-tab="b2b" data-addon="b2b_onboarding" hidden></button><div class="mago-ws-tabpanel" data-tab="details"></div><div class="mago-ws-tabpanel" data-tab="b2b" data-addon="b2b_onboarding" hidden></div><p data-details="empty"></p><dl data-details="chat" hidden><dd data-details="chat-title"></dd><dd data-details="chat-updated"></dd></dl><dl data-details="project" hidden><dd data-details="name"></dd><dd data-details="chats"></dd><dd data-details="instructions"></dd></dl></aside></div></body>',
         {url: 'http://magento2.test/admin/mago_projects/workspace/index/key/k/', pretendToBeVisual: true});
     const w = dom.window;
     const calls = [];
@@ -346,6 +346,35 @@ async function boot({selected = {project: 0, chat: 0, view: ''}, addons = [], pr
     await tick(40);
     const addonSave = dlg.b.calls.find((c) => c.method === 'POST' && c.url.startsWith('/p/save'));
     check("saving sends the ticked add-ons", addonSave && addonSave.body.addons === "b2b_onboarding", JSON.stringify(addonSave));
+
+    // the overview of all projects
+    const allProjects = [
+        {id: 3, name: 'Spring <i>x</i>', instructions: 'Be brief', updated_at: '2026-12-01 10:00:00'},
+        {id: 4, name: 'Autumn', instructions: '', updated_at: '2026-11-01 10:00:00'}
+    ];
+    const allChats = {none: [], 3: [{id: 12, title: 'Old chat', updated_at: '2026-12-01 10:00:00'}], 4: [{id: 13, title: 'New chat', updated_at: '2026-12-09 10:00:00'}, {id: 14, title: 'Other', updated_at: '2026-12-02 10:00:00'}]};
+    const home = await boot({selected: {project: 0, chat: 0, view: ''}, projects: allProjects, chatsByProject: allChats});
+    const homeOv = () => home.w.document.getElementById('mago-ws-overview');
+    const cards = () => [...homeOv().querySelectorAll('.mago-ov-project')];
+    check('opening the workspace with no selection shows the overview of all projects', homeOv().hidden === false && homeOv().classList.contains('is-all') && home.w.document.getElementById('mago-chat').hidden === true);
+    check('every project is a card, the most recently active first (a chat counts as activity)', cards().map((c) => c.dataset.project).join() === '4,3', cards().map((c) => c.dataset.project).join());
+    check('a card shows name as text, instructions, chat count', cards()[1].querySelector('.mago-ov-project-name').textContent === 'Spring <i>x</i>' && homeOv().querySelectorAll('i').length === 0 && cards()[1].querySelector('.mago-ov-project-text').textContent === 'Be brief' && cards()[1].querySelector('.mago-ov-project-meta span').textContent === '1 chat' && cards()[0].querySelector('.mago-ov-project-meta span').textContent === '2 chats', cards().map((c) => c.textContent).join('|'));
+    check('the address says projects', home.w.location.search === '?view=projects', home.w.location.search);
+    check('the welcome state is prepared behind it', home.greets.length === 1);
+    cards()[1].click();
+    check('a card opens the overview of that project', homeOv().querySelector('.mago-ov-title').textContent === 'Spring <i>x</i>' && !homeOv().classList.contains('is-all') && home.w.location.search === '?project=3&view=overview', home.w.location.search);
+    home.w.document.getElementById('mago-ws-all-projects').click();
+    check('the Projects heading in the rail goes back to the overview of all projects', homeOv().classList.contains('is-all') && home.w.location.search === '?view=projects' && home.w.document.getElementById('mago-ws-all-projects').classList.contains('is-selected'), home.w.location.search);
+    check('it also puts the rail back on the project list', !home.w.document.querySelector('.mago-ws-back-link'));
+    home.w.document.getElementById('mago-ws-new-chat').click();
+    check('New chat leaves the overview for the chat', homeOv().hidden === true && home.w.document.getElementById('mago-chat').hidden === false && home.w.location.search === '');
+    home.w.document.getElementById('mago-ws-all-projects').click();
+    [...homeOv().querySelectorAll('.mago-ws-btn')].find((b) => b.textContent === 'New project').click();
+    check('New project from the overview opens the project dialog', !!home.w.document.querySelector('.mago-ws-dialog [name="name"]'));
+    const linked = await boot({selected: {project: 0, chat: 12, view: ''}, projects: allProjects, chatsByProject: allChats});
+    check('a link to a chat still opens the chat', linked.w.document.getElementById('mago-ws-overview').hidden === true && JSON.stringify(linked.chatCalls) === '[["load",12,"Old chat"]]', JSON.stringify(linked.chatCalls));
+    const empty = await boot({selected: {project: 0, chat: 0, view: ''}, projects: [], chatsByProject: {none: []}});
+    check('with no projects the overview says so', empty.w.document.querySelector('#mago-ws-overview .mago-ov-none') !== null && empty.w.document.querySelectorAll('.mago-ov-project').length === 0);
 
     console.log(results.join('\n'));
     process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);

@@ -7,10 +7,12 @@
  * chats. It draws and reports clicks; the workspace decides what they do. Text goes in with textContent.
  *
  *   show(project, chats)  project: {id, name, instructions}; chats: [{id, title, updated_at}]
+ *   showAll(groups)       every project as a card; groups: [{project: {...} | null, chats: [...]}] as the rail gets them
  *   hide()
  *
  *   hooks.onOpenChat(chat)  hooks.onNewChat(project)  hooks.onEdit(project)
  *   hooks.onAsk(project, text)  the first message typed into the box
+ *   hooks.onOpenProject(project)  a card was clicked  hooks.onNewProject()
  */
 define([], function () {
     'use strict';
@@ -40,9 +42,59 @@ define([], function () {
             return isNaN(date.getTime()) ? '' : date.toLocaleDateString();
         }
 
+        // The newest of the project's own stamp and its chats' stamps (all "YYYY-MM-DD HH:MM:SS", so they sort as text)
+        function lastActivity(group) {
+            return group.chats.reduce(function (latest, chat) {
+                return String(chat.updated_at || '') > latest ? String(chat.updated_at) : latest;
+            }, String(group.project.updated_at || ''));
+        }
+
         return {
+            // Every project as a card, newest activity first
+            showAll: function (groups) {
+                root.textContent = '';
+                root.classList.add('is-all');
+                var head = el('div', 'mago-ov-head');
+                head.appendChild(el('h2', 'mago-ov-title', t('Projects')));
+                var actions = el('div', 'mago-ov-actions');
+                actions.appendChild(button('mago-ws-btn is-primary', t('New project'), function () {
+                    hooks.onNewProject();
+                }));
+                head.appendChild(actions);
+                root.appendChild(head);
+
+                var withProject = groups.filter(function (g) { return g.project; });
+                if (withProject.length === 0) {
+                    root.appendChild(el('p', 'mago-ov-none', t('No projects yet. Create one to keep related chats together and give Mago standing instructions.')));
+                }
+                var grid = el('ul', 'mago-ov-projects');
+                withProject.sort(function (a, b) {
+                    var x = lastActivity(a);
+                    var y = lastActivity(b);
+                    return x < y ? 1 : (x > y ? -1 : 0);
+                }).forEach(function (group) {
+                    var count = group.chats.length;
+                    var item = el('li');
+                    var card = button('mago-ov-project', '', function () {
+                        hooks.onOpenProject(group.project);
+                    });
+                    card.dataset.project = String(group.project.id);
+                    card.appendChild(el('span', 'mago-ov-project-name', group.project.name));
+                    card.appendChild(el('span', 'mago-ov-project-text', group.project.instructions || t('No instructions yet.')));
+                    var meta = el('span', 'mago-ov-project-meta');
+                    meta.appendChild(el('span', '', count + ' ' + (count === 1 ? t('chat') : t('chats'))));
+                    var date = when(lastActivity(group));
+                    if (date) meta.appendChild(el('span', '', t('Updated') + ' ' + date));
+                    card.appendChild(meta);
+                    item.appendChild(card);
+                    grid.appendChild(item);
+                });
+                root.appendChild(grid);
+                root.hidden = false;
+            },
             show: function (project, chats) {
                 root.textContent = '';
+                root.classList.remove('is-all');
                 var head = el('div', 'mago-ov-head');
                 head.appendChild(el('h2', 'mago-ov-title', project.name));
                 var actions = el('div', 'mago-ov-actions');
@@ -106,6 +158,7 @@ define([], function () {
             },
             hide: function () {
                 root.hidden = true;
+                root.classList.remove('is-all');
                 root.textContent = '';
             }
         };

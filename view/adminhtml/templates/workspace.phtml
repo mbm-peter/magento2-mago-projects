@@ -24,7 +24,10 @@
                    aria-label="<?= $escaper->escapeHtmlAttr(__('Search projects & chats')) ?>">
         </label>
         <div class="mago-ws-section-head">
-            <span class="mago-ws-eyebrow"><?= $escaper->escapeHtml(__('Projects')) ?></span>
+            <button type="button" id="mago-ws-all-projects" class="mago-ws-eyebrow mago-ws-all-projects"
+                    title="<?= $escaper->escapeHtmlAttr(__('All projects')) ?>">
+                <?= $escaper->escapeHtml(__('Projects')) ?>
+            </button>
             <button type="button" id="mago-ws-new-project" class="mago-ws-new-project"
                     title="<?= $escaper->escapeHtmlAttr(__('New project')) ?>"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('New project')) ?>">

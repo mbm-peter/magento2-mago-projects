@@ -60,7 +60,9 @@ class Workspace extends Template
             'selected' => [
                 'project' => (int)$this->getRequest()->getParam('project', 0),
                 'chat' => (int)$this->getRequest()->getParam('chat', 0),
-                'view' => $this->getRequest()->getParam('view') === 'overview' ? 'overview' : '',
+                'view' => in_array($this->getRequest()->getParam('view'), ['overview', 'projects'], true)
+                    ? $this->getRequest()->getParam('view')
+                    : '',
             ],
             'i18n' => $this->getStrings(),
         ]);
@@ -79,7 +81,8 @@ class Workspace extends Template
             'Save', 'Cancel', 'Archive project', 'Archive chat', 'Restore', 'Delete permanently', 'Archived',
             'Delete this project and all its chats? This cannot be undone.', 'Move', 'Project', 'Title', 'Nothing matches your search',
             'Instructions', 'Chats', 'Start a chat in this project…', 'Send', 'No instructions yet. Add some to tell Mago how to work in this project.',
-            'No instructions yet.', 'Add-ons',
+            'No instructions yet.', 'Add-ons', 'All projects', 'chat', 'chats', 'Updated',
+            'No projects yet. Create one to keep related chats together and give Mago standing instructions.',
         ];
 
         return array_combine($strings, array_map(static fn (string $s): string => (string)__($s), $strings));
