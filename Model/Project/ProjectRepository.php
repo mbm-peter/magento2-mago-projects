@@ -18,17 +18,19 @@ class ProjectRepository implements ProjectRepositoryInterface
     public function __construct(
         private readonly ResourceConnection $resource,
         private readonly ConversationRepositoryInterface $conversations,
-        private readonly Validator $validator
+        private readonly Validator $validator,
+        private readonly AddonRegistry $addons
     ) {
     }
 
-    public function create(int $ownerAdminUserId, string $name, ?string $instructions = null): int
+    public function create(int $ownerAdminUserId, string $name, ?string $instructions = null, array $addons = []): int
     {
         $connection = $this->resource->getConnection();
         $connection->insert($this->resource->getTableName('mago_project'), [
             'owner_admin_user_id' => $ownerAdminUserId,
             'name' => $this->validator->name($name),
             'instructions' => $this->validator->instructions($instructions),
+            'addons' => $this->encodeAddons($addons),
         ]);
 
         return (int)$connection->lastInsertId($this->resource->getTableName('mago_project'));
@@ -72,16 +74,26 @@ class ProjectRepository implements ProjectRepositoryInterface
         );
     }
 
-    public function update(int $projectId, int $ownerAdminUserId, string $name, ?string $instructions): void
-    {
+    public function update(
+        int $projectId,
+        int $ownerAdminUserId,
+        string $name,
+        ?string $instructions,
+        ?array $addons = null
+    ): void {
         $this->getByIdForOwner($projectId, $ownerAdminUserId);
+
+        $data = [
+            'name' => $this->validator->name($name),
+            'instructions' => $this->validator->instructions($instructions),
+        ];
+        if ($addons !== null) {
+            $data['addons'] = $this->encodeAddons($addons);
+        }
 
         $this->resource->getConnection()->update(
             $this->resource->getTableName('mago_project'),
-            [
-                'name' => $this->validator->name($name),
-                'instructions' => $this->validator->instructions($instructions),
-            ],
+            $data,
             ['entity_id = ?' => $projectId, 'owner_admin_user_id = ?' => $ownerAdminUserId]
         );
     }
@@ -128,6 +140,16 @@ class ProjectRepository implements ProjectRepositoryInterface
         }
 
         return count($chatIds);
+    }
+
+    /**
+     * @param list<string> $addons
+     */
+    private function encodeAddons(array $addons): ?string
+    {
+        $codes = $this->addons->filter($addons);
+
+        return $codes === [] ? null : (string)json_encode($codes);
     }
 
     /**

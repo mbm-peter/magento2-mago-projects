@@ -33,11 +33,15 @@ class Save extends AbstractProjectsAction implements HttpPostActionInterface
         $name = $this->stringParam('name');
         $instructions = $this->stringParam('instructions');
 
+        // Codes joined by commas. Without the parameter an edit leaves the add-ons alone; an empty one switches them all off
+        $addons = $this->getRequest()->getParam('addons');
+        $addons = is_string($addons) ? array_values(array_filter(explode(',', $addons), 'strlen')) : null;
+
         $projectId = $this->intParam('project_id');
         if ($projectId > 0) {
-            $this->projects->update($projectId, $adminUserId, $name, $instructions);
+            $this->projects->update($projectId, $adminUserId, $name, $instructions, $addons);
         } else {
-            $projectId = $this->projects->create($adminUserId, $name, $instructions);
+            $projectId = $this->projects->create($adminUserId, $name, $instructions, $addons ?? []);
         }
 
         return ['project' => $this->presenter->project($this->projects->getByIdForOwner($projectId, $adminUserId))];

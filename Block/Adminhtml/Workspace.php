@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 namespace MadeByMouses\MagoProjects\Block\Adminhtml;
 
+use MadeByMouses\MagoProjects\Model\Project\AddonRegistry;
 use Magento\Backend\Block\Template;
 use Magento\Backend\Block\Template\Context;
 use Magento\Framework\Serialize\Serializer\Json;
@@ -28,8 +29,12 @@ class Workspace extends Template
         'renameChat' => 'projects/renameChat',
     ];
 
-    public function __construct(Context $context, private readonly Json $json, array $data = [])
-    {
+    public function __construct(
+        Context $context,
+        private readonly Json $json,
+        private readonly AddonRegistry $addons,
+        array $data = []
+    ) {
         parent::__construct($context, $data);
     }
 
@@ -51,6 +56,7 @@ class Workspace extends Template
         return (string)$this->json->serialize([
             'urls' => $urls,
             'formKey' => $this->getFormKey(),
+            'addons' => $this->addons->all(),
             'selected' => [
                 'project' => (int)$this->getRequest()->getParam('project', 0),
                 'chat' => (int)$this->getRequest()->getParam('chat', 0),
@@ -73,7 +79,7 @@ class Workspace extends Template
             'Save', 'Cancel', 'Archive project', 'Archive chat', 'Restore', 'Delete permanently', 'Archived',
             'Delete this project and all its chats? This cannot be undone.', 'Move', 'Project', 'Title', 'Nothing matches your search',
             'Instructions', 'Chats', 'Start a chat in this project…', 'Send', 'No instructions yet. Add some to tell Mago how to work in this project.',
-            'No instructions yet.',
+            'No instructions yet.', 'Add-ons',
         ];
 
         return array_combine($strings, array_map(static fn (string $s): string => (string)__($s), $strings));

@@ -5,6 +5,7 @@
         <column xsi:type="int" name="owner_admin_user_id" unsigned="true" nullable="false" comment="Admin User Who Owns The Project"/>
         <column xsi:type="varchar" name="name" nullable="false" length="255" comment="Project Name"/>
         <column xsi:type="text" name="instructions" nullable="true" comment="Instructions Added To The Prompt Of Its Chats"/>
+        <column xsi:type="text" name="addons" nullable="true" comment="Add-ons Switched On For The Project, As A JSON List Of Codes"/>
         <column xsi:type="timestamp" name="archived_at" nullable="true" comment="Archived At"/>
         <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP" comment="Created At"/>
         <column xsi:type="timestamp" name="updated_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="true" comment="Updated At"/>

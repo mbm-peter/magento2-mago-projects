@@ -53,8 +53,8 @@ final class EndpointsTest extends ProjectsActionTestCase
 
         self::assertSame([[
             'projects' => [[
-                'id' => 3, 'name' => 'Spring sale', 'instructions' => '', 'archived' => false, 'chat_count' => 2,
-                'updated_at' => '2026-01-01 00:00:00',
+                'id' => 3, 'name' => 'Spring sale', 'instructions' => '', 'addons' => [], 'archived' => false,
+                'chat_count' => 2, 'updated_at' => '2026-01-01 00:00:00',
             ]],
         ]], $this->responses);
     }
@@ -181,6 +181,26 @@ final class EndpointsTest extends ProjectsActionTestCase
         (new Save(...$this->arguments(['project_id' => '3', 'name' => 'New']), ...[$projects, new Presenter()]))->execute();
 
         self::assertArrayHasKey('project', $this->responses[0]);
+    }
+
+    #[Test]
+    public function saveHandsTheAddonsOverAndLeavesThemAloneWhenNoneAreSent(): void
+    {
+        $seen = [];
+        $projects = $this->createMock(ProjectRepositoryInterface::class);
+        $projects->method('update')->willReturnCallback(
+            function (int $id, int $admin, string $name, ?string $instructions, ?array $addons = null) use (&$seen): void {
+                $seen[] = $addons;
+            }
+        );
+        $projects->method('getByIdForOwner')->willReturn(self::ROW);
+
+        foreach (['b2b,seo', '', null] as $sent) {
+            $params = ['project_id' => '3', 'name' => 'New'] + ($sent === null ? [] : ['addons' => $sent]);
+            (new Save(...$this->arguments($params), ...[$projects, new Presenter()]))->execute();
+        }
+
+        self::assertSame([['b2b', 'seo'], [], null], $seen);
     }
 
     #[Test]

@@ -21,15 +21,16 @@ interface ProjectRepositoryInterface
      * @param int $ownerAdminUserId
      * @param string $name
      * @param string|null $instructions added to the prompt of the project's chats
+     * @param list<string> $addons codes of the add-ons switched on for the project; codes nobody registered are dropped
      * @return int the new project id
      * @throws LocalizedException when the name is empty or too long, or the instructions are too long
      */
-    public function create(int $ownerAdminUserId, string $name, ?string $instructions = null): int;
+    public function create(int $ownerAdminUserId, string $name, ?string $instructions = null, array $addons = []): int;
 
     /**
      * @param int $projectId
      * @param int $ownerAdminUserId
-     * @return array<string, mixed> entity_id, owner_admin_user_id, name, instructions, archived_at, created_at, updated_at
+     * @return array<string, mixed> entity_id, owner_admin_user_id, name, instructions, addons (JSON), archived_at, created_at, updated_at
      * @throws NoSuchEntityException
      */
     public function getByIdForOwner(int $projectId, int $ownerAdminUserId): array;
@@ -49,11 +50,18 @@ interface ProjectRepositoryInterface
      * @param int $ownerAdminUserId
      * @param string $name
      * @param string|null $instructions
+     * @param list<string>|null $addons the add-ons switched on; null leaves them as they are
      * @return void
      * @throws NoSuchEntityException
      * @throws LocalizedException when the name or instructions are not valid
      */
-    public function update(int $projectId, int $ownerAdminUserId, string $name, ?string $instructions): void;
+    public function update(
+        int $projectId,
+        int $ownerAdminUserId,
+        string $name,
+        ?string $instructions,
+        ?array $addons = null
+    ): void;
 
     /**
      * Hides the project and its chats. Nothing is written to the chats, so restoring the project brings

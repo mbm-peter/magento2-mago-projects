@@ -3,6 +3,13 @@
     <preference for="MadeByMouses\MagoProjects\Api\ProjectRepositoryInterface" type="MadeByMouses\MagoProjects\Model\Project\ProjectRepository"/>
     <preference for="MadeByMouses\MagoProjects\Api\ConversationAssignmentInterface" type="MadeByMouses\MagoProjects\Model\Conversation\Assignment"/>
 
+    <!-- Add-ons a project can switch on (code => label). A module adds its own and names the code as `tab_addon` on its sidebar tab -->
+    <type name="MadeByMouses\MagoProjects\Model\Project\AddonRegistry">
+        <arguments>
+            <argument name="addons" xsi:type="array"/>
+        </arguments>
+    </type>
+
     <!-- Archived chats are hidden and read-only -->
     <type name="MagoAssistant\Mago\Model\Conversation\CompositePolicy">
         <arguments>

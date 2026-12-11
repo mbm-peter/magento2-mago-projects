@@ -14,14 +14,17 @@ class Presenter
 {
     /**
      * @param array<string, mixed> $row a row of mago_project, with chat_count when it was listed
-     * @return array{id: int, name: string, instructions: string, archived: bool, chat_count: int, updated_at: string}
+     * @return array{id: int, name: string, instructions: string, addons: list<string>, archived: bool, chat_count: int, updated_at: string}
      */
     public function project(array $row): array
     {
+        $addons = json_decode((string)($row['addons'] ?? ''), true);
+
         return [
             'id' => (int)$row['entity_id'],
             'name' => (string)$row['name'],
             'instructions' => (string)($row['instructions'] ?? ''),
+            'addons' => is_array($addons) ? array_values(array_filter($addons, 'is_string')) : [],
             'archived' => ($row['archived_at'] ?? null) !== null,
             'chat_count' => (int)($row['chat_count'] ?? 0),
             'updated_at' => (string)($row['updated_at'] ?? ''),
