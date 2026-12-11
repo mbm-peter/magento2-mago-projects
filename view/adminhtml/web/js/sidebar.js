@@ -11,7 +11,8 @@
  * detail {project: {id, name, instructions, addons: [code], chat_count} | null, chat: {id, title, updated_at} | null, chatId: int | null}.
  * A chat in a project has both; a project on its own (its overview) has no chat; a chat outside any project
  * has no project.
- * A module's tab script listens for it. Tabs can also be opened with `mago:workspace:open-tab`
+ * A module's tab script listens for it; the id of the selected project is also kept in the element's
+ * `data-selected-project` attribute for a script that loads after the first selection. Tabs can also be opened with `mago:workspace:open-tab`
  * (detail {tab: <tab id>}) dispatched on the same element.
  *
  * Also on that element: `mago:workspace:turn-end` (detail {conversationId}) when the chat has finished
@@ -101,6 +102,8 @@ define([], function () {
 
         return {
             select: function (project, chat) {
+                // A tab script that loads after the first selection reads it from here (data-selected-project)
+                root.setAttribute('data-selected-project', project ? String(project.id) : '');
                 showDetails(project, chat);
                 showAddonTabs(project);
                 emit('mago:workspace:selection', {project: project, chat: chat || null, chatId: chat ? chat.id : null});
