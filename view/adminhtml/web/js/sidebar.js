@@ -8,7 +8,7 @@
  *
  * Extension point: on every change of the selection the workspace dispatches a bubbling
  * `mago:workspace:selection` event on #mago-ws-sidebar, with
- * detail {project: {id, name, instructions, chat_count} | null, chat: {id, title, updated_at} | null, chatId: int | null}.
+ * detail {project: {id, name, instructions, addons: [code], chat_count} | null, chat: {id, title, updated_at} | null, chatId: int | null}.
  * A chat in a project has both; a project on its own (its overview) has no chat; a chat outside any project
  * has no project.
  * A module's tab script listens for it. Tabs can also be opened with `mago:workspace:open-tab`
@@ -46,6 +46,26 @@ define([], function () {
             if (event.detail && event.detail.tab) open(event.detail.tab);
         });
 
+        // A tab with a data-addon only shows in a project that has that add-on on (and never outside a project).
+        // When the open tab goes away the first tab that is left opens.
+        function showAddonTabs(project) {
+            var on = (project && project.addons) || [];
+            var openGone = false;
+            [].forEach.call(root.querySelectorAll('[data-addon]'), function (node) {
+                var visible = on.indexOf(node.getAttribute('data-addon')) !== -1;
+                if (node.classList.contains('mago-ws-tab')) {
+                    node.hidden = !visible;
+                    if (!visible && node.classList.contains('is-active')) openGone = true;
+                } else if (!visible) {
+                    node.hidden = true;
+                }
+            });
+            if (openGone) {
+                var first = root.querySelector('.mago-ws-tab:not([hidden])');
+                if (first) open(first.getAttribute('data-tab'));
+            }
+        }
+
         function part(name) {
             return root.querySelector('[data-details="' + name + '"]');
         }
@@ -82,6 +102,7 @@ define([], function () {
         return {
             select: function (project, chat) {
                 showDetails(project, chat);
+                showAddonTabs(project);
                 emit('mago:workspace:selection', {project: project, chat: chat || null, chatId: chat ? chat.id : null});
             },
             // The chat finished a turn: a tab that shows store data may have to read it again

@@ -15,13 +15,15 @@ use Magento\Backend\Block\Template;
  *   tab_label   the text on the tab (translated here)
  *   sort_order  lower comes first (optional, default 100)
  *   tab_active  true to open on this tab (optional; the first tab opens otherwise)
+ *   tab_addon   the code of a project add-on (optional): the tab only shows in a project that has it on.
+ *               Without it the tab shows everywhere. Register the code with Model\Project\AddonRegistry.
  *
  * The sidebar only renders children that have a tab_label, so a child block can still be used for markup.
  */
 class Sidebar extends Template
 {
     /**
-     * @return list<array{id: string, label: string, html: string, active: bool}>
+     * @return list<array{id: string, label: string, html: string, active: bool, addon: string}>
      */
     public function getTabs(): array
     {
@@ -38,6 +40,7 @@ class Sidebar extends Template
                 'label' => (string)__($block->getData('tab_label')),
                 'html' => $block->toHtml(),
                 'active' => (bool)$block->getData('tab_active'),
+                'addon' => (string)$block->getData('tab_addon'),
             ];
         }
         usort($tabs, static fn (array $a, array $b): int => [$a['order'], $a['position']] <=> [$b['order'], $b['position']]);

@@ -393,6 +393,29 @@ body.mago-workspace-page .page-header {
     resize: vertical;
 }
 
+.mago-ws-checks {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.mago-ws-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+    font-size: 14px;
+}
+
+.mago-ws-field .mago-ws-check input {
+    width: auto;
+    padding: 0;
+}
+
+.mago-ws-tab[hidden] {
+    display: none;
+}
+
 .mago-ws-dialog-error {
     min-height: 18px;
     margin-bottom: 8px;

@@ -7,8 +7,8 @@ const results = [];
 const check = (n, ok, x) => results.push((ok ? 'PASS ' : 'FAIL ') + n + (ok || !x ? '' : ' ' + x));
 const tick = (ms = 15) => new Promise((r) => setTimeout(r, ms));
 
-async function boot({selected = {project: 0, chat: 0, view: ''}, projects, chatsByProject, archivedProjects, archivedChats}) {
-    const dom = new JSDOM('<!doctype html><body><div id="mago-workspace"><button id="mago-ws-new-chat"></button><button id="mago-ws-new-project"></button><input id="mago-ws-search"><nav id="mago-ws-rail-list"></nav><section id="mago-ws-overview" hidden></section><div id="mago-chat"></div><aside id="mago-ws-sidebar"><p data-details="empty"></p><dl data-details="chat" hidden><dd data-details="chat-title"></dd><dd data-details="chat-updated"></dd></dl><dl data-details="project" hidden><dd data-details="name"></dd><dd data-details="chats"></dd><dd data-details="instructions"></dd></dl></aside></div></body>',
+async function boot({selected = {project: 0, chat: 0, view: ''}, addons = [], projects, chatsByProject, archivedProjects, archivedChats}) {
+    const dom = new JSDOM('<!doctype html><body><div id="mago-workspace"><button id="mago-ws-new-chat"></button><button id="mago-ws-new-project"></button><input id="mago-ws-search"><nav id="mago-ws-rail-list"></nav><section id="mago-ws-overview" hidden></section><div id="mago-chat"></div><aside id="mago-ws-sidebar"><button class="mago-ws-tab is-active" data-tab="details"></button><button class="mago-ws-tab" data-tab="b2b" data-addon="b2b_onboarding" hidden></button><div class="mago-ws-tabpanel" data-tab="details"></div><div class="mago-ws-tabpanel" data-tab="b2b" data-addon="b2b_onboarding" hidden></div><p data-details="empty"></p><dl data-details="chat" hidden><dd data-details="chat-title"></dd><dd data-details="chat-updated"></dd></dl><dl data-details="project" hidden><dd data-details="name"></dd><dd data-details="chats"></dd><dd data-details="instructions"></dd></dl></aside></div></body>',
         {url: 'http://magento2.test/admin/mago_projects/workspace/index/key/k/', pretendToBeVisual: true});
     const w = dom.window;
     const calls = [];
@@ -18,12 +18,12 @@ async function boot({selected = {project: 0, chat: 0, view: ''}, projects, chats
     const listeners = {};
     const fakeChat = {
         loadConversation: (id, title) => chatCalls.push(['load', id, title]),
-        newChat: () => chatCalls.push(['new']), showGreetingIfEmpty: () => { greets.push(1); }, ask: (text) => chatCalls.push(['ask', text]),
+        newChat: () => chatCalls.push(['new']), showGreetingIfEmpty: () => { greets.push(1); }, ask: (text) => chatCalls.push(['ask', text]), focusInput: () => {},
         on: (e, fn) => { (listeners[e] = listeners[e] || []).push(fn); }
     };
     w.MAGO_PROJECTS = {
         urls: {rail: '/p/rail/key/k/', assignChat: '/p/assign/key/k/', save: '/p/save/key/k/', archive: '/p/archive/key/k/', archiveChat: '/p/archiveChat/key/k/', renameChat: '/p/renameChat/key/k/'},
-        formKey: 'FK', selected, i18n: {}
+        formKey: 'FK', selected, addons, i18n: {}
     };
     w.MAGO_CONFIG = {};
     w.MagoUI = {};
@@ -314,6 +314,38 @@ async function boot({selected = {project: 0, chat: 0, view: ''}, projects, chats
     inProj.b.listeners['stream-end'][0]({conversationId: 12});
     await tick(40);
     check('the sidebar hears when the chat has finished an answer', turnEnd !== null && turnEnd.conversationId === 12, JSON.stringify(turnEnd));
+
+    // add-on tabs only show in the projects that have the add-on on
+    const addonBoot = async (selected, projectAddons) => {
+        const b = await boot({selected, addons: [{code: 'b2b_onboarding', label: 'B2B onboarding'}], projects: [{id: 3, name: 'Spring', instructions: '', addons: projectAddons}, {id: 4, name: 'Other', instructions: '', addons: []}], chatsByProject: {none: [], 3: [], 4: []}});
+        const tab = b.w.document.querySelector('.mago-ws-tab[data-addon]');
+        const panel = b.w.document.querySelector('.mago-ws-tabpanel[data-addon]');
+        return {b, tab, panel};
+    };
+    const withAddon = await addonBoot({project: 3, chat: 0, view: 'overview'}, ['b2b_onboarding']);
+    check('an add-on tab shows in a project that has the add-on', !withAddon.tab.hidden);
+    const without = await addonBoot({project: 4, chat: 0, view: 'overview'}, []);
+    check('an add-on tab stays hidden in a project without it', without.tab.hidden && without.panel.hidden);
+    const noProject = await addonBoot({project: 0, chat: 0, view: ''}, ['b2b_onboarding']);
+    check('an add-on tab stays hidden outside any project', noProject.tab.hidden);
+    withAddon.tab.click();
+    check('the add-on tab opens when shown', !withAddon.panel.hidden && withAddon.tab.classList.contains('is-active'));
+    // back to the list of projects, then select the other one
+    withAddon.b.w.document.querySelector('.mago-ws-back-link').click();
+    [...withAddon.b.w.document.querySelectorAll('.mago-ws-group-title')].find((x) => x.textContent.startsWith('Other')).click();
+    check('moving to a project without the add-on hides its tab and falls back to the first tab', withAddon.tab.hidden && withAddon.panel.hidden && withAddon.b.w.document.querySelector('.mago-ws-tab[data-tab="details"]').classList.contains('is-active'));
+
+    // the project dialog offers the add-ons and saves the ticked ones
+    const dlg = await addonBoot({project: 0, chat: 0, view: ''}, []);
+    dlg.b.w.document.getElementById('mago-ws-new-project').click();
+    const boxes = [...dlg.b.w.document.querySelectorAll('.mago-ws-dialog input[type=checkbox]')];
+    check('the project dialog lists the add-ons, unticked for a new project', boxes.length === 1 && boxes[0].value === 'b2b_onboarding' && !boxes[0].checked);
+    dlg.b.w.document.querySelector('.mago-ws-dialog [name="name"]').value = 'Shop';
+    boxes[0].checked = true;
+    [...dlg.b.w.document.querySelectorAll('.mago-ws-dialog .mago-ws-btn')].find((x) => x.textContent === 'Save').click();
+    await tick(40);
+    const addonSave = dlg.b.calls.find((c) => c.method === 'POST' && c.url.startsWith('/p/save'));
+    check("saving sends the ticked add-ons", addonSave && addonSave.body.addons === "b2b_onboarding", JSON.stringify(addonSave));
 
     console.log(results.join('\n'));
     process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);

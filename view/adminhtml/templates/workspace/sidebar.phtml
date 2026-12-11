@@ -13,6 +13,7 @@ $tabs = $block->getTabs();
             <button type="button" role="tab" class="mago-ws-tab<?= $tab['active'] ? ' is-active' : '' ?>"
                     id="mago-ws-tab-<?= $escaper->escapeHtmlAttr($tab['id']) ?>"
                     data-tab="<?= $escaper->escapeHtmlAttr($tab['id']) ?>"
+                    <?= $tab['addon'] !== '' ? 'data-addon="' . $escaper->escapeHtmlAttr($tab['addon']) . '" hidden' : '' ?>
                     aria-selected="<?= $tab['active'] ? 'true' : 'false' ?>"
                     aria-controls="mago-ws-panel-<?= $escaper->escapeHtmlAttr($tab['id']) ?>"><?= $escaper->escapeHtml($tab['label']) ?></button>
         <?php endforeach; ?>
@@ -22,7 +23,8 @@ $tabs = $block->getTabs();
              id="mago-ws-panel-<?= $escaper->escapeHtmlAttr($tab['id']) ?>"
              data-tab="<?= $escaper->escapeHtmlAttr($tab['id']) ?>"
              aria-labelledby="mago-ws-tab-<?= $escaper->escapeHtmlAttr($tab['id']) ?>"
-             <?= $tab['active'] ? '' : 'hidden' ?>>
+             <?= $tab['addon'] !== '' ? 'data-addon="' . $escaper->escapeHtmlAttr($tab['addon']) . '"' : '' ?>
+             <?= $tab['active'] && $tab['addon'] === '' ? '' : 'hidden' ?>>
             <?= /* @noEscape */ $tab['html'] ?>
         </div>
     <?php endforeach; ?>

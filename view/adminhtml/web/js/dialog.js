@@ -7,7 +7,8 @@
  *
  *   open({
  *       title: string,
- *       fields: [{name, label, type: 'text'|'textarea'|'select', value, options: [{value, label}], required}],
+ *       fields: [{name, label, type: 'text'|'textarea'|'select'|'checkboxes', value, options: [{value, label}], required}],
+ *           a 'checkboxes' field's value is the list of ticked option values, in and out
  *       actions: [{label, kind: 'primary'|'danger'|'plain', run(values) -> Promise|void, close: bool}],
  *       cancelLabel: string
  *   })
@@ -34,6 +35,26 @@ define([], function () {
         (spec.fields || []).forEach(function (field, i) {
             var row = el('div', 'mago-ws-field');
             var id = 'mago-ws-f-' + i;
+            if (field.type === 'checkboxes') {
+                var group = el('fieldset', 'mago-ws-checks');
+                group.appendChild(el('legend', 'mago-ws-field-label', field.label));
+                var boxes = (field.options || []).map(function (o, n) {
+                    var line = el('label', 'mago-ws-check');
+                    var box = el('input');
+                    box.type = 'checkbox';
+                    box.value = String(o.value);
+                    box.id = id + '-' + n;
+                    box.checked = (field.value || []).map(String).indexOf(String(o.value)) !== -1;
+                    line.appendChild(box);
+                    line.appendChild(el('span', '', o.label));
+                    group.appendChild(line);
+                    return box;
+                });
+                inputs[field.name] = {boxes: boxes};
+                row.appendChild(group);
+                form.appendChild(row);
+                return;
+            }
             var label = el('label', 'mago-ws-field-label', field.label);
             label.htmlFor = id;
             var input;
@@ -68,7 +89,12 @@ define([], function () {
         var buttons = el('div', 'mago-ws-dialog-buttons');
         function values() {
             var out = {};
-            Object.keys(inputs).forEach(function (name) { out[name] = inputs[name].value; });
+            Object.keys(inputs).forEach(function (name) {
+                var input = inputs[name];
+                out[name] = input.boxes
+                    ? input.boxes.filter(function (box) { return box.checked; }).map(function (box) { return box.value; })
+                    : input.value;
+            });
             return out;
         }
         function close() {

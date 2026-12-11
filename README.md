@@ -67,6 +67,16 @@ there too, on the conversation that is open, through `expandUrl` (see `Model/Pan
 - The address follows the selection (`?project=&chat=`), so a reload or a link lands on the same chat.
 - With projects off the page does not exist: the usual "page not found".
 
+### Add-ons per project
+
+A module can offer a sidebar tab only in the projects that want it. Register the add-on in `etc/di.xml`
+(`MadeByMouses\MagoProjects\Model\Project\AddonRegistry`, argument `addons`: code => label) and give the tab block
+`<argument name="tab_addon" xsi:type="string">code</argument>`. "Edit project" then lists the add-ons as checkboxes;
+the codes are stored per project (`mago_project.addons`, a JSON list) and the tab only shows while a project that has
+the code is selected (never outside a project). A tab without `tab_addon` shows everywhere. This scopes what the
+admin sees; ACL still guards the endpoints and tools. `save` takes `addons` (codes joined by commas; an empty value
+switches all off, no parameter leaves them alone), and a project answers with `addons[]`.
+
 ## Status
 
 Built: setting, ACL, tables, the archive policy, the prompt contributor (`ProjectContext`), the repositories, the endpoints, the menu

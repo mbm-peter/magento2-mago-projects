@@ -146,11 +146,20 @@ define([
             {name: 'instructions', label: t('Instructions for Mago in this project'), type: 'textarea',
                 value: project ? project.instructions : ''}
         ];
+        // Only when a module has registered add-ons: which of them this project uses
+        if (!archived && (config.addons || []).length) {
+            fields.push({name: 'addons', label: t('Add-ons'), type: 'checkboxes',
+                options: config.addons.map(function (a) { return {value: a.code, label: a.label}; }),
+                value: project ? (project.addons || []) : []});
+        }
         var actions = [{
             label: t('Save'), kind: 'primary',
             run: function (values) {
-                return post('save', {project_id: project ? project.id : null, name: values.name,
-                    instructions: values.instructions}).then(load);
+                var params = {project_id: project ? project.id : null, name: values.name,
+                    instructions: values.instructions};
+                // Left out when the dialog had no add-ons, so a save never switches them off by accident
+                if (values.addons !== undefined) params.addons = values.addons.join(',');
+                return post('save', params).then(load);
             }
         }];
         if (project && !archived) {
@@ -267,7 +276,7 @@ define([
                 if (g.project && g.project.id === state.selectedProjectId) {
                     selected = {
                         id: g.project.id, name: g.project.name, instructions: g.project.instructions,
-                        chat_count: g.chats.length
+                        addons: g.project.addons || [], chat_count: g.chats.length
                     };
                 }
                 g.chats.forEach(function (row) {
