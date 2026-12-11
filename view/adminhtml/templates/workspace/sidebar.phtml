@@ -1,0 +1,29 @@
+<?php
+/**
+ * The workspace's right sidebar: a tab list and one panel per tab block (see the Sidebar block).
+ *
+ * @var \MadeByMouses\MagoProjects\Block\Adminhtml\Workspace\Sidebar $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+$tabs = $block->getTabs();
+?>
+<aside id="mago-ws-sidebar" class="mago-ws-sidebar" aria-label="<?= $escaper->escapeHtmlAttr(__('Details')) ?>">
+    <div class="mago-ws-tabs" role="tablist">
+        <?php foreach ($tabs as $tab): ?>
+            <button type="button" role="tab" class="mago-ws-tab<?= $tab['active'] ? ' is-active' : '' ?>"
+                    id="mago-ws-tab-<?= $escaper->escapeHtmlAttr($tab['id']) ?>"
+                    data-tab="<?= $escaper->escapeHtmlAttr($tab['id']) ?>"
+                    aria-selected="<?= $tab['active'] ? 'true' : 'false' ?>"
+                    aria-controls="mago-ws-panel-<?= $escaper->escapeHtmlAttr($tab['id']) ?>"><?= $escaper->escapeHtml($tab['label']) ?></button>
+        <?php endforeach; ?>
+    </div>
+    <?php foreach ($tabs as $tab): ?>
+        <div role="tabpanel" class="mago-ws-tabpanel"
+             id="mago-ws-panel-<?= $escaper->escapeHtmlAttr($tab['id']) ?>"
+             data-tab="<?= $escaper->escapeHtmlAttr($tab['id']) ?>"
+             aria-labelledby="mago-ws-tab-<?= $escaper->escapeHtmlAttr($tab['id']) ?>"
+             <?= $tab['active'] ? '' : 'hidden' ?>>
+            <?= /* @noEscape */ $tab['html'] ?>
+        </div>
+    <?php endforeach; ?>
+</aside>

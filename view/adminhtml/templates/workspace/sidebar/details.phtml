@@ -1,0 +1,21 @@
+<?php
+/**
+ * The Details tab: what the workspace knows about the current selection. The script fills it
+ * (see sidebar.js); the markup is here so a theme or module can restyle or extend it.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+?>
+<div id="mago-ws-details" class="mago-ws-details">
+    <p class="mago-ws-details-empty" data-details="empty"><?= $escaper->escapeHtml(__('Select a project to see its details.')) ?></p>
+    <dl class="mago-ws-details-list" data-details="project" hidden>
+        <dt><?= $escaper->escapeHtml(__('Project')) ?></dt>
+        <dd data-details="name"></dd>
+        <dt><?= $escaper->escapeHtml(__('Chats')) ?></dt>
+        <dd data-details="chats"></dd>
+        <dt><?= $escaper->escapeHtml(__('Instructions')) ?></dt>
+        <dd data-details="instructions"></dd>
+    </dl>
+    <?= $block->getChildHtml() ?>
+</div>

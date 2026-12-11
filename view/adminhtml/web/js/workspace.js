@@ -16,8 +16,9 @@ define([
     'MagoAssistant_Mago/js/chat/create-chat',
     'MadeByMouses_MagoProjects/js/rail',
     'MadeByMouses_MagoProjects/js/dialog',
-    'MadeByMouses_MagoProjects/js/overview'
-], function (createChat, createRail, dialog, createOverview) {
+    'MadeByMouses_MagoProjects/js/overview',
+    'MadeByMouses_MagoProjects/js/sidebar'
+], function (createChat, createRail, dialog, createOverview, createSidebar) {
     'use strict';
 
     var config = window.MAGO_PROJECTS;
@@ -82,6 +83,8 @@ define([
     };
 
     var chatElement = document.getElementById('mago-chat');
+    var sidebarElement = document.getElementById('mago-ws-sidebar');
+    var sidebar = sidebarElement ? createSidebar({root: sidebarElement, t: t}) : null;
     var overview = createOverview({
         root: document.getElementById('mago-ws-overview'),
         t: t,
@@ -254,6 +257,18 @@ define([
         }
         chatElement.hidden = !!overviewGroup;
         rail.render(state);
+        if (sidebar) {
+            var selected = null;
+            state.groups.forEach(function (g) {
+                if (g.project && g.project.id === state.selectedProjectId) {
+                    selected = {
+                        id: g.project.id, name: g.project.name, instructions: g.project.instructions,
+                        chat_count: g.chats.length
+                    };
+                }
+            });
+            sidebar.select(selected, state.selectedChatId);
+        }
     }
 
     function knows(conversationId) {

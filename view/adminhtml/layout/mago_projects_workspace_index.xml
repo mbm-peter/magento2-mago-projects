@@ -14,6 +14,24 @@
                 <!-- The chat is core's: its theme tokens, its conversation markup, and its bootstrap, started from our entry module -->
                 <block class="MagoAssistant\Mago\Block\Adminhtml\ThemeTokens" name="mago.theme.tokens" template="MagoAssistant_Mago::chat/theme-tokens.phtml" cacheable="false"/>
                 <block class="MagoAssistant\Mago\Block\Adminhtml\ChatPanel" name="mago.conversation" template="MagoAssistant_Mago::chat/conversation.phtml" cacheable="false"/>
+                <!-- The right sidebar. Every child block with a tab_label argument becomes a tab, e.g. in another module:
+                     <referenceBlock name="mago.workspace.sidebar">
+                         <block class="Magento\Backend\Block\Template" name="my.tab" template="Vendor_Module::tab.phtml">
+                             <arguments>
+                                 <argument name="tab_label" xsi:type="string" translate="true">My tab</argument>
+                                 <argument name="sort_order" xsi:type="number">50</argument>
+                             </arguments>
+                         </block>
+                     </referenceBlock> -->
+                <block class="MadeByMouses\MagoProjects\Block\Adminhtml\Workspace\Sidebar" name="mago.workspace.sidebar" template="MadeByMouses_MagoProjects::workspace/sidebar.phtml" cacheable="false">
+                    <block class="Magento\Backend\Block\Template" name="mago.workspace.sidebar.details" template="MadeByMouses_MagoProjects::workspace/sidebar/details.phtml" cacheable="false">
+                        <arguments>
+                            <argument name="tab_label" xsi:type="string" translate="true">Details</argument>
+                            <argument name="sort_order" xsi:type="number">10</argument>
+                            <argument name="tab_active" xsi:type="boolean">true</argument>
+                        </arguments>
+                    </block>
+                </block>
                 <block class="MagoAssistant\Mago\Block\Adminhtml\ChatPanel" name="mago.bootstrap" template="MagoAssistant_Mago::chat/bootstrap.phtml" cacheable="false">
                     <arguments>
                         <argument name="entry" xsi:type="string">MadeByMouses_MagoProjects/js/workspace</argument>
