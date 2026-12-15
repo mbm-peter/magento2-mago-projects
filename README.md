@@ -1,7 +1,8 @@
 # Mago Projects
 
 Projects for the Mago admin assistant (`madebymouses/magento2-mago-projects`): group chats into projects,
-archive them, and give a project its own instructions. It is an add-on to `mago-assistant/magento2-mago`
+archive them, and give a project its own instructions. It is an add-on to
+[Mago](https://github.com/mago-assistant/mago) (`mago-assistant/magento2-mago`)
 and changes nothing in it: it registers with the seams that core publishes (see core's `docs/extending.md`).
 
 ## What it uses from core
