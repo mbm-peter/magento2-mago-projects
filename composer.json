@@ -3,10 +3,16 @@
     "description": "Projects for the Mago admin assistant: group chats into projects, archive them, and give a project its own instructions.",
     "type": "magento2-module",
     "license": "proprietary",
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/mago-assistant/mago"
+        }
+    ],
     "require": {
         "php": ">=8.2",
         "magento/framework": "*",
-        "mago-assistant/magento2-mago": "*"
+        "mago-assistant/magento2-mago": "dev-release"
     },
     "autoload": {
         "files": [
